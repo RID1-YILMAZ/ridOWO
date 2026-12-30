@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Loglar — OwO-Dusk Panel{% endblock %}
+{% block content %}
+<h1 class="page-title">Canlı Loglar</h1>
+<p class="page-sub">Her 3 saniyede bir otomatik yenilenir.</p>
+<div class="card">
+  <div class="row" style="margin-bottom:10px;">
+    <input id="log-q" placeholder="Loglarda filtrele... (ör: pray, etiket, eventsearch)" oninput="renderLogs()" style="flex:1;">
+    <button class="btn sm secondary" onclick="fetchLogs()">Yenile</button>
+  </div>
+  <div class="log-box" id="log-box">Yükleniyor...</div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+let allLogs = [];
+function renderLogs() {
+  const q = document.getElementById("log-q").value.trim().toLowerCase();
+  const lines = allLogs.filter(l => !q || String(l).toLowerCase().includes(q));
+  const box = document.getElementById("log-box");
+  box.innerHTML = lines.map(l => `<div class="log-line">${String(l).replace(/</g, "&lt;")}</div>`).join("") || '<span class="stat-label">Log yok</span>';
+  box.scrollTop = box.scrollHeight;
+}
+async function fetchLogs() {
+  const r = await api("/api/logs");
+  allLogs = r.logs || [];
+  renderLogs();
+}
+fetchLogs();
+setInterval(fetchLogs, 3000);
+</script>
+{% endblock %}

@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% block title %}Kontrol — OwO-Dusk Panel{% endblock %}
+{% block content %}
+<h1 class="page-title">Kontrol Merkezi</h1>
+<p class="page-sub">Botun canlı durumu ve hızlı kontroller.</p>
+
+<div class="grid">
+  <div class="card">
+    <div class="stat-label">Bot Durumu</div>
+    <div class="stat-value" id="d-online">—</div>
+    <div class="stat-label" style="margin-top:6px;" id="d-user"></div>
+  </div>
+  <div class="card">
+    <div class="stat-label">Aktif Kanal</div>
+    <div class="stat-value" style="font-size:16px;" id="d-ch">—</div>
+  </div>
+  <div class="card">
+    <div class="stat-label">Ana İşlevler</div>
+    <div class="stat-value" id="d-main">—</div>
+  </div>
+  <div class="card">
+    <div class="stat-label">Pray / Curse</div>
+    <div class="stat-value" id="d-pray">—</div>
+  </div>
+</div>
+
+<div class="card">
+  <h3>Hızlı Kontroller</h3>
+  <div class="row">
+    <button class="btn" onclick="ctrl('main_toggle')">⏯️ Ana İşlevler Aç/Duraklat</button>
+    <button class="btn secondary" onclick="ctrl('pray_toggle')">🙏 Pray/Curse Aç/Duraklat</button>
+    <button class="btn danger" id="btn-captcha" onclick="ctrl('captcha_unlock')" style="display:none;">🔓 Captcha Kilidini Aç</button>
+  </div>
+</div>
+
+<div class="card">
+  <h3>Aktif Kanal Değiştir</h3>
+  <div class="row">
+    <input id="sw-ch" placeholder="Yeni kanal ID" style="flex:1; min-width:180px;">
+    <button class="btn" onclick="switchCh()">Geçiş Yap</button>
+  </div>
+</div>
+
+<div class="grid">
+  <div class="card">
+    <h3>Uyarı Özeti</h3>
+    <div class="stack" style="font-size:13px;" id="d-alerts">—</div>
+  </div>
+  <div class="card">
+    <h3>HuntBot & Pray</h3>
+    <div class="stack" style="font-size:13px;" id="d-extra">—</div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+async function load() {
+  const s = await api("/api/status");
+  document.getElementById("d-online").innerHTML = s.online ? '<span class="badge ok">● Çevrimiçi</span>' : '<span class="badge danger">● Çevrimdışı</span>';
+  document.getElementById("d-user").textContent = s.username;
+  document.getElementById("d-ch").textContent = s.channel_id;
+  document.getElementById("d-main").innerHTML = s.sleep ? '<span class="badge warn">Duraklatıldı</span>' : '<span class="badge ok">Çalışıyor</span>';
+  document.getElementById("d-pray").innerHTML = s.pray_sleep ? '<span class="badge warn">Duraklatıldı</span>' : '<span class="badge ok">Çalışıyor</span>';
+  document.getElementById("btn-captcha").style.display = s.captcha ? "inline-flex" : "none";
+  document.getElementById("d-alerts").innerHTML = `
+    <div><b>Loner:</b> ${s.loner.enabled ? "AÇIK" : "KAPALI"} (beyaz liste: ${s.loner.allow_ids.length})</div>
+    <div><b>EventSearch:</b> ${s.eventsearch.emojis.join(" ") || "(boş)"} ${s.eventsearch.expires_str ? "(bitiş " + s.eventsearch.expires_str + ")" : ""}</div>
+    <div><b>NickSearch:</b> ${s.nicksearch.names.join(", ") || "(boş)"}</div>
+    <div><b>Streak Bildirimi:</b> ${s.streak_notify ? "AÇIK" : "KAPALI"}</div>
+  `;
+  document.getElementById("d-extra").innerHTML = `
+    <div><b>HuntBot Bütçe:</b> ${s.huntbot_cash}</div>
+    <div><b>Pray Kanalı:</b> ${s.pray.channel_id} (${s.pray.channel_enabled ? "açık" : "kapalı"})</div>
+    <div><b>Pray Hedef ID:</b> ${s.pray.user_id || "(yok)"}</div>
+    <div><b>PrayCount:</b> ${s.pray.count_enabled ? "AÇIK" : "KAPALI"}</div>
+  `;
+}
+async function ctrl(action) {
+  await api("/api/control", { method: "POST", body: JSON.stringify({ action }) });
+  showToast("Güncellendi");
+  load();
+}
+async function switchCh() {
+  const cid = document.getElementById("sw-ch").value.trim();
+  const r = await api("/api/control", { method: "POST", body: JSON.stringify({ action: "switch_channel", channel_id: cid }) });
+  showToast(r.message || "Kanal değiştiriliyor");
+  setTimeout(load, 1500);
+}
+load();
+setInterval(load, 5000);
+</script>
+{% endblock %}

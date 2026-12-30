@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}Hesap — OwO-Dusk Panel{% endblock %}
+{% block content %}
+<h1 class="page-title">Hesap Ayarları</h1>
+<p class="page-sub">Panel giriş kullanıcı adını veya şifreni değiştir.</p>
+
+<div class="card" style="max-width:440px;">
+  <div class="stack">
+    <div>
+      <div class="stat-label">Mevcut Şifre</div>
+      <input id="a-old" type="password" placeholder="••••••••">
+    </div>
+    <div>
+      <div class="stat-label">Yeni Kullanıcı Adı</div>
+      <input id="a-user" value="{{ current_user }}">
+    </div>
+    <div>
+      <div class="stat-label">Yeni Şifre (boş bırakırsan değişmez)</div>
+      <input id="a-new" type="password" placeholder="En az 4 karakter">
+    </div>
+    <button class="btn" onclick="saveAcc()">Bilgileri Güncelle</button>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+async function saveAcc() {
+  const r = await api("/api/account", { method: "POST", body: JSON.stringify({
+    old_password: document.getElementById("a-old").value,
+    new_username: document.getElementById("a-user").value.trim(),
+    new_password: document.getElementById("a-new").value,
+  })});
+  showToast(`Güncellendi: @${r.username}`);
+  document.getElementById("a-old").value = "";
+  document.getElementById("a-new").value = "";
+  setTimeout(() => location.reload(), 900);
+}
+</script>
+{% endblock %}

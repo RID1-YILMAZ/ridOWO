@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}Config — OwO-Dusk Panel{% endblock %}
+{% block content %}
+<h1 class="page-title">Config Editörü</h1>
+<p class="page-sub">Tüm <code>config/settings.json</code> ayarlarını filtrele, düzenle ve kalıcı kaydet.</p>
+
+<div class="card">
+  <input id="cfg-q" placeholder="Ara... (ör: hunt, gamble, pray, gems, boss)" oninput="loadCfg()">
+</div>
+
+<div class="card" id="cfg-list"></div>
+{% endblock %}
+{% block scripts %}
+<script>
+async function loadCfg() {
+  const q = encodeURIComponent(document.getElementById("cfg-q").value.trim());
+  const r = await api(`/api/config?q=${q}`);
+  const box = document.getElementById("cfg-list");
+  if (!r.items.length) {
+    box.innerHTML = '<span class="stat-label">Eşleşen ayar bulunamadı.</span>';
+    return;
+  }
+  box.innerHTML = r.items.map(it => {
+    if (it.type === "bool") {
+      return `<div class="cfg-item">
+        <span class="cfg-key">${it.key}</span>
+        <div class="cfg-ctrl">
+          <button class="btn sm ${it.value ? 'ok' : 'secondary'}" onclick='setCfg(${JSON.stringify(it.key)}, ${!it.value})'>${it.value ? "AÇIK" : "KAPALI"}</button>
+        </div>
+      </div>`;
+    }
+    const valStr = typeof it.value === "object" ? JSON.stringify(it.value) : String(it.value);
+    const inputId = "in_" + btoa(it.key).replace(/=/g, "");
+    return `<div class="cfg-item">
+      <span class="cfg-key">${it.key}</span>
+      <div class="cfg-ctrl">
+        <input id="${inputId}" value='${valStr.replace(/'/g, "&#39;")}'>
+        <button class="btn sm" onclick='saveInput(${JSON.stringify(it.key)}, "${inputId}")'>Kaydet</button>
+      </div>
+    </div>`;
+  }).join("");
+}
+async function setCfg(key, value) {
+  await api("/api/config", { method: "POST", body: JSON.stringify({ key, value }) });
+  showToast(`${key} kaydedildi`);
+  loadCfg();
+}
+async function saveInput(key, id) {
+  await setCfg(key, document.getElementById(id).value);
+}
+loadCfg();
+</script>
+{% endblock %}

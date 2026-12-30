@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block title %}Pray / Curse — OwO-Dusk Panel{% endblock %}
+{% block content %}
+<h1 class="page-title">Pray / Curse & Sayaç</h1>
+<p class="page-sub">Hedef kullanıcı, özel kanal ve kanal bazlı başarılı sayaçlar.</p>
+
+<div class="card">
+  <h3>Hedef & Kanal Ayarları</h3>
+  <div class="stack">
+    <div>
+      <div class="stat-label">Hedef Kullanıcı ID</div>
+      <input id="p-uid" placeholder="756132991276679209">
+    </div>
+    <div>
+      <div class="stat-label">Özel Kanal ID</div>
+      <input id="p-cid" placeholder="1581746400650207262">
+    </div>
+    <label class="row" style="font-size:14px; cursor:pointer;">
+      <input type="checkbox" id="p-chen" style="width:auto;"> Özel kanal aktif
+    </label>
+    <button class="btn" onclick="saveTarget()">Kaydet</button>
+  </div>
+</div>
+
+<div class="card">
+  <h3>Başarılı Sayaç (x1, x2, x5...) <span id="pc-badge" class="badge muted">—</span></h3>
+  <div class="row" style="margin-bottom:12px;">
+    <button class="btn sm" onclick="toggleCount()">Aç / Kapat</button>
+    <button class="btn sm danger" onclick="resetCounts()">Tüm Sayaçları Sıfırla</button>
+  </div>
+  <table>
+    <thead><tr><th>Kanal ID</th><th>Kayıtlar</th></tr></thead>
+    <tbody id="pc-table"></tbody>
+  </table>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+async function load() {
+  const s = await api("/api/status");
+  document.getElementById("p-uid").value = s.pray.user_id || "";
+  document.getElementById("p-cid").value = s.pray.channel_id && s.pray.channel_id !== "0" ? s.pray.channel_id : "";
+  document.getElementById("p-chen").checked = !!s.pray.channel_enabled;
+  const b = document.getElementById("pc-badge");
+  b.className = "badge " + (s.pray.count_enabled ? "ok" : "muted");
+  b.textContent = s.pray.count_enabled ? "AÇIK" : "KAPALI";
+
+  const rows = Object.entries(s.pray.counts || {}).map(([cid, map]) => {
+    const vals = Object.entries(map).map(([k, v]) => `<span class="chip">${k}: <b>x${v}</b></span>`).join(" ");
+    return `<tr><td><code>${cid}</code></td><td>${vals || "-"}</td></tr>`;
+  }).join("");
+  document.getElementById("pc-table").innerHTML = rows || '<tr><td colspan="2" class="stat-label">Henüz kayıt yok</td></tr>';
+}
+async function saveTarget() {
+  await api("/api/pray", { method: "POST", body: JSON.stringify({
+    action: "save_target",
+    user_id: document.getElementById("p-uid").value.trim(),
+    channel_id: document.getElementById("p-cid").value.trim(),
+    channel_enabled: document.getElementById("p-chen").checked,
+  })});
+  showToast("Pray/Curse ayarları kaydedildi");
+  load();
+}
+async function toggleCount() { await api("/api/pray", { method: "POST", body: JSON.stringify({ action: "toggle_count" }) }); showToast("Sayaç durumu değişti"); load(); }
+async function resetCounts() {
+  if (!confirm("Tüm kanal sayaçları sıfırlansın mı?")) return;
+  await api("/api/pray", { method: "POST", body: JSON.stringify({ action: "reset_counts" }) });
+  showToast("Sayaçlar sıfırlandı");
+  load();
+}
+load();
+</script>
+{% endblock %}

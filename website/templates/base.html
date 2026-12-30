@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}OwO-Dusk Panel{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">🤖 OwO-Dusk <span>Panel</span></div>
+    <div class="row">
+      <span class="user-chip">@{{ current_user }}</span>
+      <a class="btn sm secondary" href="/logout">Çıkış</a>
+    </div>
+  </header>
+
+  <nav class="bottom-nav">
+    <a href="/" class="{{ 'active' if active == 'dashboard' else '' }}">🏠<span>Kontrol</span></a>
+    <a href="/alerts" class="{{ 'active' if active == 'alerts' else '' }}">🔔<span>Uyarılar</span></a>
+    <a href="/pray" class="{{ 'active' if active == 'pray' else '' }}">🙏<span>Pray</span></a>
+    <a href="/config" class="{{ 'active' if active == 'config' else '' }}">⚙️<span>Config</span></a>
+    <a href="/logs" class="{{ 'active' if active == 'logs' else '' }}">📜<span>Loglar</span></a>
+    <a href="/account" class="{{ 'active' if active == 'account' else '' }}">👤<span>Hesap</span></a>
+  </nav>
+
+  <main class="layout">
+    {% block content %}{% endblock %}
+  </main>
+
+  <div id="toast" class="toast"></div>
+  <script src="{{ url_for('static', filename='app.js') }}"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

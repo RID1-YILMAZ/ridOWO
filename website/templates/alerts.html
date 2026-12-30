@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% block title %}Uyarılar — OwO-Dusk Panel{% endblock %}
+{% block content %}
+<h1 class="page-title">Uyarılar & Aramalar</h1>
+<p class="page-sub">Loner, EventSearch, NickSearch, Reaction Search ve Streak ayarları.</p>
+
+<div class="card">
+  <h3>Loner (Kanal Mesaj Uyarısı) <span id="l-badge" class="badge muted">—</span></h3>
+  <div class="row" style="margin-bottom:10px;">
+    <button class="btn sm" onclick="lonerAct('toggle')">Aç / Kapat</button>
+    <input id="l-uid" placeholder="Beyaz liste kullanıcı ID" style="flex:1; min-width:160px;">
+    <button class="btn sm secondary" onclick="lonerAllow()">Ekle</button>
+  </div>
+  <div class="chip-list" id="l-list"></div>
+</div>
+
+<div class="card">
+  <h3>EventSearch (Otomatik Emoji Çıkarıcı) <span id="es-exp" class="badge muted"></span></h3>
+  <textarea id="es-text" placeholder="Etkinlik mesajını buraya yapıştır..."></textarea>
+  <div class="row" style="margin-top:8px;">
+    <button class="btn sm" onclick="esSave()">Emojileri Çıkar ve Ara</button>
+    <button class="btn sm danger" onclick="esClear()">Temizle</button>
+  </div>
+  <div class="chip-list" id="es-list"></div>
+</div>
+
+<div class="card">
+  <h3>NickSearch (Türkçe Karakter Duyarsız)</h3>
+  <div class="row">
+    <input id="ns-name" placeholder="İsim ekle (ör: Ridvan)" style="flex:1; min-width:160px;">
+    <button class="btn sm" onclick="nsAct('add')">Ekle</button>
+    <button class="btn sm danger" onclick="nsAct('clear')">Tümünü Sil</button>
+  </div>
+  <div class="chip-list" id="ns-list"></div>
+</div>
+
+<div class="card">
+  <h3>Reaction Search (.rsearch)</h3>
+  <div class="stack">
+    <input id="rs-must" placeholder="Zorunlu kelimeler (isteğe bağlı, boşlukla ayır)">
+    <input id="rs-terms" placeholder="Aranan terimler / emojiler (boşlukla ayır)">
+    <div class="row">
+      <button class="btn sm" onclick="rsSave()">Kaydet</button>
+      <button class="btn sm danger" onclick="rsClear()">Temizle</button>
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <h3>Streak Kaybı Bildirimi <span id="st-badge" class="badge muted">—</span></h3>
+  <button class="btn sm" onclick="toggleStreak()">Aç / Kapat</button>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+async function load() {
+  const s = await api("/api/status");
+  const lb = document.getElementById("l-badge");
+  lb.className = "badge " + (s.loner.enabled ? "ok" : "muted");
+  lb.textContent = s.loner.enabled ? "AÇIK" : "KAPALI";
+  document.getElementById("l-list").innerHTML = s.loner.allow_ids.map(id => `<span class="chip">${id} <button onclick="lonerUnallow('${id}')">×</button></span>`).join("") || '<span class="stat-label">Beyaz liste boş</span>';
+
+  document.getElementById("es-exp").textContent = s.eventsearch.expires_str ? `Bitiş: ${s.eventsearch.expires_str}` : "";
+  document.getElementById("es-list").innerHTML = s.eventsearch.emojis.map(e => `<span class="chip">${e}</span>`).join("") || '<span class="stat-label">Aktif emoji yok</span>';
+
+  document.getElementById("ns-list").innerHTML = s.nicksearch.names.map(n => `<span class="chip">${n} <button onclick="nsRemove('${n.replace(/'/g, "\\'")}')">×</button></span>`).join("") || '<span class="stat-label">Kayıtlı isim yok</span>';
+
+  document.getElementById("rs-must").value = (s.rsearch.must_contain || []).join(" ");
+  document.getElementById("rs-terms").value = (s.rsearch.terms || []).join(" ");
+
+  const sb = document.getElementById("st-badge");
+  sb.className = "badge " + (s.streak_notify ? "ok" : "muted");
+  sb.textContent = s.streak_notify ? "AÇIK" : "KAPALI";
+}
+async function lonerAct(action) { await api("/api/alerts/loner", { method: "POST", body: JSON.stringify({ action }) }); showToast("Loner güncellendi"); load(); }
+async function lonerAllow() { const uid = document.getElementById("l-uid").value.trim(); await api("/api/alerts/loner", { method: "POST", body: JSON.stringify({ action: "allow", user_id: uid }) }); document.getElementById("l-uid").value = ""; showToast("Beyaz listeye eklendi"); load(); }
+async function lonerUnallow(uid) { await api("/api/alerts/loner", { method: "POST", body: JSON.stringify({ action: "unallow", user_id: uid }) }); showToast("Çıkarıldı"); load(); }
+async function esSave() { await api("/api/alerts/eventsearch", { method: "POST", body: JSON.stringify({ action: "set", text: document.getElementById("es-text").value }) }); showToast("EventSearch kaydedildi"); load(); }
+async function esClear() { await api("/api/alerts/eventsearch", { method: "POST", body: JSON.stringify({ action: "clear" }) }); document.getElementById("es-text").value = ""; showToast("Temizlendi"); load(); }
+async function nsAct(action) { const name = document.getElementById("ns-name").value.trim(); await api("/api/alerts/nicksearch", { method: "POST", body: JSON.stringify({ action, name }) }); document.getElementById("ns-name").value = ""; showToast("NickSearch güncellendi"); load(); }
+async function nsRemove(name) { await api("/api/alerts/nicksearch", { method: "POST", body: JSON.stringify({ action: "remove", name }) }); showToast("Silindi"); load(); }
+async function rsSave() { await api("/api/alerts/rsearch", { method: "POST", body: JSON.stringify({ action: "set", must_contain: document.getElementById("rs-must").value, terms: document.getElementById("rs-terms").value }) }); showToast("rsearch kaydedildi"); load(); }
+async function rsClear() { await api("/api/alerts/rsearch", { method: "POST", body: JSON.stringify({ action: "clear" }) }); showToast("Temizlendi"); load(); }
+async function toggleStreak() { await api("/api/alerts/streak", { method: "POST" }); showToast("Streak bildirimi güncellendi"); load(); }
+load();
+</script>
+{% endblock %}
