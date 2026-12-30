@@ -16,13 +16,10 @@ from rich.panel import Panel
 owo_dusk_api = "https://echoquill.github.io/owo-dusk-api"
 
 owo_art = r"""
-  __   _  _   __       ____  _  _  ____  __ _ 
- /  \ / )( \ /  \  ___(    \/ )( \/ ___)(  / )
-(  O )\ /\ /(  O )(___)) D () \/ (\___ \ )  ( 
- \__/ (_/\_) \__/     (____/\____/(____/(__\_)
+      _     _  ___  __      _____  
+ _ __(_) __| |/ _ \ \ \    / / _ \ 
+| '__| |/ _` | | | | \ \/\/ / | | |
+| |  | | (_| | |_| |  \_/\_/| |_| |
+|_|  |_|\__,_|\___/          \___/ 
 """
-owo_panel = Panel(Align.center(owo_art), style="purple ", highlight=False)
-version = "2.6.13"
-# Database version won't be changed unless there is an actual
-# need to remake database files
-database_version = "2.6.8"
+owo_panel = Panel(Align.center(owo_art), style="bold red", highlight=False)

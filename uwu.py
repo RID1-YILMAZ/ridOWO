@@ -86,7 +86,7 @@ def setup_and_start_services():
             f"Website Dashboard: http://{ip}:{global_settings_dict.website.port}".center(
                 syst.system.console_width - 2
             ),
-            "dark_magenta",
+            "red",
         )
 
 
@@ -114,7 +114,7 @@ def notify_version_changes():
 @suppress_and_log("Ask To Star Repo")
 def ask_to_star_repo():
     syst.system.console.print(
-        "Won't you take 5~ minutes of your time, from the countless minutes saved by ridOWO - to star its GitHub Repo? Thankyou!",
+        "",
         style="navajo_white1",
     )
 
@@ -227,12 +227,12 @@ def start_owodusk():
             f"-{token_len} token yüklendi. (Aktif kanal ID: {channel_override})".center(
                 syst.system.console_width - 2
             ),
-            "bold magenta",
+            "bold red",
         )
     else:
         syst.system.print_box(
             f"-{token_len} token yüklendi.".center(syst.system.console_width - 2),
-            "bold magenta",
+            "bold red",
         )
 
     if misc_dict["news"]:

@@ -21,7 +21,7 @@ def notify(content, title):
 
     if on_mobile:
         run_system_command(
-            f"termux-notification -t '{title}' -c '{content}' --led-color '#a575ff' --priority 'high'",
+            f"termux-notification -t '{title}' -c '{content}' --led-color '#ef4444' --priority 'high'",
             timeout=5,
             retry=True,
         )
