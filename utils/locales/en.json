@@ -300,6 +300,8 @@
     "ocr_test_key": "Warning: Using test OCR key `helloworld`. For testing only.",
     "upd_merge_fail": "Failed to merge {file}: {err}"
   },
-  "webhook.startup_title": "Star the GitHub repo!",
-  "webhook.startup_desc": "Starring the GitHub repo motivates us to keep adding new and better features! It takes less than 1 minute, so star the repo at https://github.com/RID1-YILMAZ/ridOWO."
+  "webhook": {
+    "startup_title": "Star the GitHub repo!",
+    "startup_desc": "Starring the GitHub repo motivates us to keep adding new and better features! It takes less than 1 minute: https://github.com/RID1-YILMAZ/ridOWO"
+  }
 }

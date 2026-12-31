@@ -17,7 +17,7 @@ def load_or_create_conf():
         data = {}
     if not data.get("device_key") or len(data["device_key"]) < 16:
         data["device_key"] = secrets.token_hex(24)
-    data.setdefault("relay_url", "wss://ridowo.tasarliyo.com.tr/_relay/ws")
+    data.setdefault("relay_url", "wss://ridowo-relay.yilmazridvan010.workers.dev/_relay/ws")
     data.setdefault("username", "by_egoist")
     data.setdefault("local_port", 1200)
     with open(CONF_FILE, "w", encoding="utf-8") as f:

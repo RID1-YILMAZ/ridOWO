@@ -300,6 +300,8 @@
     "ocr_test_key": "Uyarı: Test OCR anahtarı `helloworld` kullanılıyor. Sadece test içindir.",
     "upd_merge_fail": "{file} birleştirilemedi: {err}"
   },
-  "webhook.startup_title": "GitHub reposuna yıldız ver!",
-  "webhook.startup_desc": "GitHub reposuna yıldız vermek yeni ve daha iyi özellikler eklememiz için motivasyon sağlıyor! 1 dakikadan kısa sürer: https://github.com/RID1-YILMAZ/ridOWO"
+  "webhook": {
+    "startup_title": "GitHub reposuna yıldız ver!",
+    "startup_desc": "GitHub reposuna yıldız vermek yeni ve daha iyi özellikler eklememiz için motivasyon sağlıyor! 1 dakikadan kısa sürer: https://github.com/RID1-YILMAZ/ridOWO"
+  }
 }

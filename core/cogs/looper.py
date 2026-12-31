@@ -409,3 +409,79 @@ class Looper(BaseCog):
 
 async def setup(bot):
     await bot.add_cog(Looper(bot))
+
+
+    # --- RIDOWO_PRAY_RETRY ---
+    @commands.Cog.listener()
+    async def on_message(self, message):
+        try:
+            # Kendi son pray/curse mesajimizi takip et
+            if message.author.id == self.bot.user.id:
+                txt = (message.content or "").strip().lower()
+                pfx = str(self.bot.settings_dict.prefix or "").lower()
+                for kind in ("pray", "curse"):
+                    if txt.startswith(f"{pfx}{kind}") or txt.startswith(f"owo {kind}"):
+                        self._last_pc_msg = (kind, message, time.monotonic())
+                        break
+                return
+
+            # Sadece OwO botunun basarisiz pray/curse yanitlarini yakala
+            if message.author.id != getattr(self.bot, "owo_bot_id", 408785106942164992):
+                return
+            last = getattr(self, "_last_pc_msg", None)
+            if not last:
+                return
+            kind, sent_msg, sent_ts = last
+            if (time.monotonic() - sent_ts) > 20 or message.channel.id != sent_msg.channel.id:
+                return
+
+            low = (message.content or "").lower()
+            is_fail = any(k in low for k in ("slow down", "please wait", "try again in", "you can pray again", "you can curse again", "must wait"))
+            if not is_fail:
+                return
+
+            # Sadece kendi hesabimiza yonelik yanitsa
+            uname = str(getattr(self.bot, "username", "")).lower()
+            if uname and (uname not in low) and (str(self.bot.user.id) not in low) and ("you" not in low):
+                return
+
+            self._last_pc_msg = None
+
+            # 1) Basarisiz mesaji sil
+            try:
+                await sent_msg.delete()
+                await self.bot.log(f"[{kind}] Basarisiz mesaj silindi.", "#f59e0b")
+            except Exception:
+                pass
+
+            # 2) Kalan sureyi hesapla
+            wait_s = 0
+            m_min = re.search(r"(\d+)\s*m(?:in(?:ute)?s?)?", low)
+            m_sec = re.search(r"(\d+)\s*s(?:ec(?:ond)?s?)?", low)
+            if m_min:
+                wait_s += int(m_min.group(1)) * 60
+            if m_sec:
+                wait_s += int(m_sec.group(1))
+            if wait_s <= 0:
+                wait_s = 15
+            retry_in = wait_s + random.uniform(4, 7)
+
+            # 3) Sayaci 1 geri al (bosa artmasin)
+            if getattr(self, f"{kind}_settings").count:
+                cur_next = next(self.__dict__[f"{kind}_counter"])
+                self.__dict__[f"{kind}_counter"] = itertools.count(start=max(1, cur_next - 1))
+
+            await self.bot.log(f"[{kind}] Cooldown algilandi — {retry_in:.1f} sn sonra tekrar denenecek.", "#fbbf24")
+            asyncio.create_task(self._retry_pray_curse(kind, retry_in))
+        except Exception:
+            pass
+
+    async def _retry_pray_curse(self, kind, delay_s):
+        await asyncio.sleep(delay_s)
+        try:
+            st = getattr(getattr(self.bot, "ch", None), "command_handler_status", None)
+            if st and (st.captcha or st.pray_sleep):
+                return
+            await self.send_pray_curse(kind)
+        except Exception:
+            pass

@@ -1461,7 +1461,12 @@ class Chat(BaseCog):
                 if cf_url:
                     msg = f"**Panel (Cloudflare):** {cf_url}\n**Local:** `http://127.0.0.1:{port}`"
                 else:
-                    msg = f"Aktif Cloudflare tüneli bulunamadı.\n**Local:** `http://127.0.0.1:{port}`"
+                    try:
+                        import json as _rj
+                        _rid_u = _rj.load(open("utils/data/relay.json")).get("username", "by_egoist")
+                    except Exception:
+                        _rid_u = "by_egoist"
+                    msg = f"🌐 **Uzak Panel:** https://ridowo.tasarliyo.com.tr\n🔗 **Yedek:** https://ridowo-relay.yilmazridvan010.workers.dev\n👤 **Kullanıcı:** `{_rid_u}`\n**Local:** `http://127.0.0.1:{port}`"
                 await self.bot.log(f"[web] {cf_url or f'http://127.0.0.1:{port}'}", "#a855f7")
                 await self._send_info_webhook("🌐 ridOWO Web Panel", msg)
 
