@@ -32,13 +32,16 @@
         <div class="stat-label" style="margin-bottom:8px; font-size:12px;">
           {% if current_lang == 'tr' %}Token almak istemiyor musun?{% else %}Don't want to copy a token?{% endif %}
         </div>
-        <a class="btn sm secondary" href="/static/ridowo_bridge.user.js" target="_blank" style="width:100%; justify-content:center;">
+        <a class="btn sm secondary" href="/tampermonkey" style="width:100%; justify-content:center;">
           🧩 {% if current_lang == 'tr' %}Tampermonkey Scriptini Kur{% else %}Install Tampermonkey Script{% endif %}
         </a>
         <div style="font-size:11px; opacity:.7; margin-top:6px;">
           {% if current_lang == 'tr' %}Mobil: Lemur Browser veya Firefox önerilir.{% else %}Mobile: Lemur Browser or Firefox recommended.{% endif %}
         </div>
         <div id="ridowo-tm-enter" style="display:none; margin-top:8px;"></div>
+        <button type="button" class="btn sm secondary" style="width:100%; margin-top:8px; opacity:.85;" onclick="resetRelayCookie()">
+          🔄 {% if current_lang == 'tr' %}Relay Kullanıcısını Değiştir{% else %}Switch Relay User{% endif %}
+        </button>
       </div>
     </div>
   </div>
@@ -68,6 +71,13 @@ function delSaved(u){
   list = list.filter(a => a && a.username !== u);
   try { localStorage.setItem("ridowo_saved_accounts", JSON.stringify(list)); } catch(e) {}
   location.reload();
+}
+function resetRelayCookie(){
+  document.cookie.split(";").forEach(c => {
+    const k = c.split("=")[0].trim();
+    if (k) document.cookie = k + "=;expires=Thu, 01 Jan 1970 00:00:00 GMT;path=/";
+  });
+  location.href = "/?switch=1";
 }
 </script>
 </body>

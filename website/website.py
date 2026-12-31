@@ -1408,3 +1408,10 @@ def api_bridge_session():
     session["bridge_auth"] = True
     _log_login(name, True, _client_ip())
     return jsonify({"ok": True, "username": name, "redirect": "/"})
+
+
+# --- RIDOWO_PUBLIC_USERSCRIPT_PAGE ---
+@app.route("/tampermonkey")
+@app.route("/install")
+def tampermonkey_page():
+    return render_template("tampermonkey.html")

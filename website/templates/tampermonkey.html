@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="{{ current_lang }}" data-theme="crimson" data-mode="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tampermonkey — ridOWO</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style_v2.css') }}">
+</head>
+<body style="padding-bottom:24px;">
+  <div class="login-wrap" style="max-width:520px; margin:0 auto; padding:20px 14px;">
+    <div class="card login-card" style="width:100%;">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px;">
+        <h2 class="page-title" style="margin:0; font-size:20px;">🧩 ridOWO UserScript</h2>
+        <button type="button" class="btn sm secondary" id="tm-lang-btn" onclick="toggleTmLang()">TR/EN</button>
+      </div>
+      <p class="page-sub" id="tm-sub"></p>
+
+      <a class="btn" id="tm-dl-btn" href="/static/ridowo_bridge.user.js" style="width:100%; justify-content:center; margin:10px 0 14px; font-weight:700;"></a>
+
+      <div style="display:flex; flex-direction:column; gap:10px; font-size:13px; line-height:1.45;">
+        <div style="background:var(--row-bg); padding:10px 12px; border-radius:10px; border:1px solid var(--border);">
+          <b id="tm-s1-t"></b>
+          <div id="tm-s1-b" style="opacity:.88; margin-top:4px;"></div>
+        </div>
+        <div style="background:var(--row-bg); padding:10px 12px; border-radius:10px; border:1px solid var(--border);">
+          <b id="tm-s2-t"></b>
+          <div id="tm-s2-b" style="opacity:.88; margin-top:4px;"></div>
+        </div>
+        <div style="background:var(--row-bg); padding:10px 12px; border-radius:10px; border:1px solid var(--border);">
+          <b id="tm-s3-t"></b>
+          <div id="tm-s3-b" style="opacity:.88; margin-top:4px;"></div>
+        </div>
+      </div>
+
+      <div style="display:flex; gap:8px; margin-top:16px; flex-wrap:wrap;">
+        <a class="btn sm secondary" href="/login" id="tm-back" style="flex:1; justify-content:center;"></a>
+        <a class="btn sm secondary" href="https://discord.com/app" target="_blank" rel="noopener" style="flex:1; justify-content:center;">Discord Web</a>
+      </div>
+    </div>
+  </div>
+<script>
+const D = {
+  tr: {
+    sub: "Giriş yapmadan veya token almadan ridOWO Tampermonkey scriptini kurabilirsin.",
+    dl: "⬇️ UserScript'i İndir / Kur",
+    s1t: "1. Tarayıcı & Eklenti",
+    s1b: "Android için Lemur Browser veya Firefox önerilir. PC'de Chrome/Edge/Firefox üzerine Tampermonkey kur.",
+    s2t: "2. Scripti Yükle",
+    s2b: "Yukarıdaki butona bas. Tampermonkey açılınca Yükle / Install onayını ver.",
+    s3t: "3. Discord ile Bağlan",
+    s3b: "discord.com/app sekmesini aç, sağ alttaki ridOWO Bridge → ⚙️ Ayar kısmından panel URL'sini ve Bridge Key'i gir. Mobilde 🔇 Wake butonunu aç.",
+    back: "← Giriş Sayfası",
+    btn: "EN"
+  },
+  en: {
+    sub: "Install the ridOWO Tampermonkey UserScript without logging in or copying a token.",
+    dl: "⬇️ Download / Install UserScript",
+    s1t: "1. Browser & Extension",
+    s1b: "On Android, Lemur Browser or Firefox is recommended. On PC, install Tampermonkey on Chrome/Edge/Firefox.",
+    s2t: "2. Install Script",
+    s2b: "Tap the button above and confirm Install when Tampermonkey opens.",
+    s3t: "3. Connect Discord",
+    s3b: "Open discord.com/app, tap ridOWO Bridge → ⚙️ Setup at bottom-right, and enter your panel URL and Bridge Key. On mobile, toggle 🔇 Wake.",
+    back: "← Login Page",
+    btn: "TR"
+  }
+};
+let cur = {{ current_lang|tojson }} === "en" ? "en" : "tr";
+try { const saved = localStorage.getItem("ridowo_tm_page_lang"); if (saved === "tr" || saved === "en") cur = saved; } catch(e){}
+function renderTm(){
+  const x = D[cur];
+  document.getElementById("tm-sub").textContent = x.sub;
+  document.getElementById("tm-dl-btn").textContent = x.dl;
+  document.getElementById("tm-s1-t").textContent = x.s1t;
+  document.getElementById("tm-s1-b").textContent = x.s1b;
+  document.getElementById("tm-s2-t").textContent = x.s2t;
+  document.getElementById("tm-s2-b").textContent = x.s2b;
+  document.getElementById("tm-s3-t").textContent = x.s3t;
+  document.getElementById("tm-s3-b").textContent = x.s3b;
+  document.getElementById("tm-back").textContent = x.back;
+  document.getElementById("tm-lang-btn").textContent = x.btn;
+}
+function toggleTmLang(){
+  cur = cur === "tr" ? "en" : "tr";
+  try { localStorage.setItem("ridowo_tm_page_lang", cur); } catch(e){}
+  renderTm();
+}
+renderTm();
+</script>
+</body>
+</html>
