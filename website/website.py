@@ -1392,3 +1392,19 @@ def bridge_install_script():
     code = code.replace('const DEFAULT_KEY = "";', f'const DEFAULT_KEY = {json.dumps(key)};', 1)
     code = code.replace('const DEFAULT_LANG = "tr";', f'const DEFAULT_LANG = {json.dumps(lang)};', 1)
     return Response(code, mimetype="application/javascript; charset=utf-8")
+
+
+# --- RIDOWO_BRIDGE_SESSION ---
+@app.route("/api/bridge/session", methods=["POST"])
+def api_bridge_session():
+    if not _check_bridge_key():
+        return jsonify({"ok": False, "error": "Invalid bridge key"}), 403
+    body = request.get_json(silent=True) or {}
+    name = str(body.get("username") or "").strip()[:32]
+    if not name:
+        bot = _get_bot()
+        name = (getattr(bot, "username", None) or getattr(getattr(bot, "user", None), "name", None) or "browser").strip()
+    session["user"] = name
+    session["bridge_auth"] = True
+    _log_login(name, True, _client_ip())
+    return jsonify({"ok": True, "username": name, "redirect": "/"})

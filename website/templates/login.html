@@ -27,6 +27,19 @@
         </div>
         <button class="btn" type="submit" style="margin-top:6px;">{{ t("web.login_btn") }}</button>
       </form>
+
+      <div id="ridowo-tm-box" style="margin-top:16px; padding-top:14px; border-top:1px solid rgba(255,255,255,.12); text-align:center;">
+        <div class="stat-label" style="margin-bottom:8px; font-size:12px;">
+          {% if current_lang == 'tr' %}Token almak istemiyor musun?{% else %}Don't want to copy a token?{% endif %}
+        </div>
+        <a class="btn sm secondary" href="/static/ridowo_bridge.user.js" target="_blank" style="width:100%; justify-content:center;">
+          🧩 {% if current_lang == 'tr' %}Tampermonkey Scriptini Kur{% else %}Install Tampermonkey Script{% endif %}
+        </a>
+        <div style="font-size:11px; opacity:.7; margin-top:6px;">
+          {% if current_lang == 'tr' %}Mobil: Lemur Browser veya Firefox önerilir.{% else %}Mobile: Lemur Browser or Firefox recommended.{% endif %}
+        </div>
+        <div id="ridowo-tm-enter" style="display:none; margin-top:8px;"></div>
+      </div>
     </div>
   </div>
 <script>

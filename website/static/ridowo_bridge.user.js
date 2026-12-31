@@ -7,6 +7,9 @@
 // @match        https://discord.com/*
 // @match        https://ptb.discord.com/*
 // @match        https://canary.discord.com/*
+// @match        http://127.0.0.1:*/*
+// @match        http://localhost:*/*
+// @match        https://ridowo.tasarliyo.com.tr/*
 // @grant        GM_xmlhttpRequest
 // @grant        GM_getValue
 // @grant        GM_setValue
@@ -234,6 +237,27 @@
 
   render();
   if (wakelockOn) toggleAudioWakeLock(true);
+  const isDiscord = /discord\.com$/.test(location.hostname);
+  if (!isDiscord) {
+    const enterBox = document.getElementById("ridowo-tm-enter");
+    if (enterBox && bridgeKey) {
+      enterBox.style.display = "block";
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "btn sm";
+      btn.style.width = "100%";
+      btn.textContent = lang === "tr" ? "🟢 Tampermonkey ile Panele Gir" : "🟢 Enter Panel via Tampermonkey";
+      btn.onclick = () => {
+        gmReq("POST", "/api/bridge/session", { username: "" }, (err, res) => {
+          if (!err && res && res.ok) location.href = res.redirect || "/";
+          else alert((err && err.message) || tr("conn_err"));
+        });
+      };
+      enterBox.innerHTML = "";
+      enterBox.appendChild(btn);
+    }
+    return;
+  }
   sendHeartbeat();
   setInterval(() => sendHeartbeat(), 10000);
 })();
