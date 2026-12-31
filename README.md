@@ -1,6 +1,6 @@
 <div align="center">
 
-# 🦉 ridOWO `v1.0.0`
+# 🦉 ridOWO `v1.1.0`
 
 **Multi-language Discord OwO automation with a web dashboard you can use from any device.**
 
@@ -150,6 +150,21 @@ Your device connects outward over WebSocket, so no port needs to be opened. The 
 - Webhook messages no longer trigger notification loops
 - The misspell rate now follows `frequencyPercentage`
 </details>
+
+
+## 🧩 Tampermonkey (Browser Bridge — Optional)
+
+You can connect an already logged-in `discord.com` browser session directly to the `ridOWO` web panel without editing `tokens.txt`:
+
+- **Mobile (recommended browsers):** **Lemur Browser** or **Firefox** (standard Chrome doesn't support extensions).
+- **Desktop:** Chrome / Firefox / Edge + **Tampermonkey** extension.
+
+**Setup:**
+1. Install the **Tampermonkey** extension.
+2. Open the **Account** (`/account`) page in the web panel and click **Install Script** (`/static/ridowo_bridge.user.js`).
+3. Copy your **Bridge Key**.
+4. Open `discord.com`, click **ridOWO Bridge → ⚙️** at the bottom-right, and enter your panel URL and Bridge Key.
+5. On mobile, toggle **🔇 Wake** (silent audio keep-alive) to help prevent the browser tab from sleeping.
 
 ## 💬 Commands
 

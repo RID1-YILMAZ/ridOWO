@@ -17,6 +17,15 @@ from queue import Queue
 import aiohttp
 
 
+def _record_to_web(data):
+    try:
+        from website import website as _web
+        if hasattr(_web, "website_append_webhook"):
+            _web.website_append_webhook(data)
+    except Exception:
+        pass
+
+
 class webhookSender:
     def __init__(self, webhook_url):
         self.webhook_url = webhook_url
@@ -31,11 +40,13 @@ class webhookSender:
 
     def send(self, data):
         # Put data to the queue, passed from webhookHandler() function.
+        _record_to_web(data)
         self.queue.put(data)
 
     async def custom_send(self, data, webhook):
         # Task: create queue for this as well in case
         # Task 2: Reuse session
+        _record_to_web(data)
         async with aiohttp.ClientSession() as session:
             async with session.post(
                 webhook,

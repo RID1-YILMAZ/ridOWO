@@ -65,10 +65,17 @@ def _read_configured_lang() -> str:
     return DEFAULT_LANG
 
 
+_last_cfg_mtime: float = 0.0
+
 def get_language() -> str:
-    global _current_lang
+    global _current_lang, _last_cfg_mtime
     with _lock:
-        if _current_lang is None:
+        try:
+            mt = GLOBAL_SETTINGS_PATH.stat().st_mtime if GLOBAL_SETTINGS_PATH.is_file() else 0.0
+        except Exception:
+            mt = 0.0
+        if _current_lang is None or mt != _last_cfg_mtime:
+            _last_cfg_mtime = mt
             _current_lang = _read_configured_lang()
         return _current_lang
 

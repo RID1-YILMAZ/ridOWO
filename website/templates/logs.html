@@ -4,24 +4,85 @@
 <h1 class="page-title">{{ t('web.logs_title') }}</h1>
 <p class="page-sub">{{ t('web.logs_sub') }}</p>
 <div class="card">
-  <div class="row" style="margin-bottom:10px;">
+  <div class="row" style="margin-bottom:10px; flex-wrap:wrap; gap:6px;">
     <input id="log-q" placeholder="{{ t('web.logs_search_ph') }}" oninput="renderLogs()" style="flex:1; min-width:160px;">
     <button class="btn sm secondary" id="btn-pause" onclick="togglePause()">⏸️ {{ t('web.logs_pause') }}</button>
     <button class="btn sm secondary" onclick="fetchLogs()">🔄 {{ t('web.logs_refresh') }}</button>
+    <a class="btn sm secondary" href="/api/logs/download">💾 {{ t('web.logs_download') }}</a>
     <button class="btn sm danger" onclick="clearLogs()">🗑️ {{ t('web.logs_clear') }}</button>
+  </div>
+  <div class="row" style="margin-bottom:10px; flex-wrap:wrap; gap:6px;" id="tag-filters">
+    <button class="btn sm" data-tag="" onclick="setTag('')">{{ t('web.logs_f_all') }}</button>
+    <button class="btn sm secondary" data-tag="ERR" onclick="setTag('ERR')">{{ t('web.logs_tag_err') }}</button>
+    <button class="btn sm secondary" data-tag="WARN" onclick="setTag('WARN')">{{ t('web.logs_tag_warn') }}</button>
+    <button class="btn sm secondary" data-tag="PRAY" onclick="setTag('PRAY')">{{ t('web.logs_tag_pray') }}</button>
+    <button class="btn sm secondary" data-tag="CMD" onclick="setTag('CMD')">{{ t('web.logs_tag_cmd') }}</button>
+    <button class="btn sm secondary" data-tag="INFO" onclick="setTag('INFO')">{{ t('web.logs_tag_info') }}</button>
   </div>
   <div id="log-box" style="max-height:60vh; overflow-y:auto; display:flex; flex-direction:column; gap:6px;">{{ t('web.logs_loading') }}</div>
 </div>
 {% endblock %}
 {% block scripts %}<script>
-const I={ps:{{ t('web.logs_pause')|tojson }},rs:{{ t('web.logs_resume')|tojson }},cl:{{ t('web.logs_cleared')|tojson }},em:{{ t('web.logs_empty')|tojson }}};
-let allLogs=[],paused=false;
-function cleanText(raw){const d=document.createElement("div");d.innerHTML=String(raw||"");return (d.textContent||d.innerText||"").replace(/\s+/g," ").trim();}
-function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");}
-function tagOf(t){const l=t.toLowerCase();if(l.includes("captcha")||l.includes("ban")||l.includes("hata")||l.includes("error"))return["#ef4444","HATA"];if(l.includes("uyarı")||l.includes("etiket")||l.includes("nicksearch"))return["#f59e0b","UYARI"];if(l.includes("pray")||l.includes("curse"))return["#a855f7","PRAY"];if(l.includes("gönderildi")||l.includes("ran:"))return["#22c55e","KOMUT"];return["#64748b","BİLGİ"];}
+const I={
+  ps:{{ t('web.logs_pause')|tojson }},
+  rs:{{ t('web.logs_resume')|tojson }},
+  cl:{{ t('web.logs_cleared')|tojson }},
+  em:{{ t('web.logs_empty')|tojson }},
+  tErr:{{ t('web.logs_tag_err')|tojson }},
+  tWarn:{{ t('web.logs_tag_warn')|tojson }},
+  tPray:{{ t('web.logs_tag_pray')|tojson }},
+  tCmd:{{ t('web.logs_tag_cmd')|tojson }},
+  tInfo:{{ t('web.logs_tag_info')|tojson }}
+};
+let allLogs=[],paused=false,activeTag="";
+function cleanText(raw){
+  try{
+    const doc=new DOMParser().parseFromString(String(raw||""),"text/html");
+    return (doc.body.textContent||"").replace(/\s+/g," ").trim();
+  }catch(e){
+    return String(raw||"").replace(/<[^>]*>/g,"").replace(/\s+/g," ").trim();
+  }
+}
+function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");}
+function tagOf(t){
+  const l=t.toLowerCase();
+  if(l.includes("captcha")||l.includes("ban")||l.includes("hata")||l.includes("error"))return["ERR","#ef4444",I.tErr];
+  if(l.includes("uyarı")||l.includes("warn")||l.includes("etiket")||l.includes("nicksearch"))return["WARN","#f59e0b",I.tWarn];
+  if(l.includes("pray")||l.includes("curse"))return["PRAY","#a855f7",I.tPray];
+  if(l.includes("gönderildi")||l.includes("ran:"))return["CMD","#22c55e",I.tCmd];
+  return["INFO","#64748b",I.tInfo];
+}
+function setTag(tg){
+  activeTag=tg;
+  document.querySelectorAll("#tag-filters button").forEach(b=>{
+    b.classList.toggle("secondary",b.dataset.tag!==tg);
+  });
+  renderLogs();
+}
 function togglePause(){paused=!paused;document.getElementById("btn-pause").textContent=paused?`▶️ ${I.rs}`:`⏸️ ${I.ps}`;}
 async function clearLogs(){await api("/api/logs/clear",{method:"POST"});allLogs=[];renderLogs();showToast(I.cl);}
-function renderLogs(){const q=document.getElementById("log-q").value.trim().toLowerCase(),out=[];for(const e of allLogs){const txt=cleanText(typeof e==="object"&&e?(e.message||e.content||JSON.stringify(e)):e);if(!txt)continue;if(q&&!txt.toLowerCase().includes(q))continue;const m=txt.match(/^\[(\d{2}:\d{2}:\d{2})\]\s*(.*)$/);const ts=m?m[1]:"",body=m?m[2]:txt;const[col,lbl]=tagOf(body);out.push(`<div style="background:rgba(255,255,255,.04);border-left:3px solid ${col};padding:8px 10px;border-radius:8px;font-size:13px;word-break:break-word;">${ts?`<span style="opacity:.65;margin-right:6px;">${esc(ts)}</span>`:""}<span style="background:${col};color:#fff;font-size:10px;padding:2px 6px;border-radius:6px;margin-right:6px;font-weight:700;">${lbl}</span>${esc(body)}</div>`);}const box=document.getElementById("log-box");box.innerHTML=out.join("")||`<div class="stat-label">${I.em}</div>`;if(!paused)box.scrollTop=box.scrollHeight;}
+function renderLogs(){
+  const q=document.getElementById("log-q").value.trim().toLowerCase(),out=[];
+  for(const e of allLogs){
+    const txt=cleanText(typeof e==="object"&&e?(e.message||e.content||JSON.stringify(e)):e);
+    if(!txt)continue;
+    if(q&&!txt.toLowerCase().includes(q))continue;
+    const m=txt.match(/^\[(\d{2}:\d{2}:\d{2})\]\s*(.*)$/);
+    const ts=m?m[1]:"",body=m?m[2]:txt;
+    const[code,col,lbl]=tagOf(body);
+    if(activeTag&&code!==activeTag)continue;
+    out.push(`<div style="background:rgba(255,255,255,.04);border-left:3px solid ${col};padding:8px 10px;border-radius:8px;font-size:13px;word-break:break-word;">${ts?`<span style="opacity:.65;margin-right:6px;">${esc(ts)}</span>`:""}<span style="background:${col};color:#fff;font-size:10px;padding:2px 6px;border-radius:6px;margin-right:6px;font-weight:700;">${esc(lbl)}</span>${esc(body)}</div>`);
+  }
+  const box=document.getElementById("log-box");
+  box.innerHTML=out.join("")||`<div class="stat-label">${esc(I.em)}</div>`;
+  if(!paused)box.scrollTop=box.scrollHeight;
+}
 async function fetchLogs(){if(paused)return;const r=await api("/api/logs");allLogs=r.logs||[];renderLogs();}
-fetchLogs();setInterval(fetchLogs,3000);
+fetchLogs();
+if(window.EventSource){
+  const es=new EventSource("/api/logs/stream");
+  es.addEventListener("init",ev=>{if(paused)return;try{allLogs=JSON.parse(ev.data)||[];renderLogs();}catch(e){}});
+  es.onmessage=ev=>{if(paused)return;try{allLogs.push(JSON.parse(ev.data));if(allLogs.length>300)allLogs.shift();renderLogs();}catch(e){}};
+  es.onerror=()=>{es.close();setInterval(fetchLogs,3500);};
+}else{setInterval(fetchLogs,3500);}
 </script>{% endblock %}

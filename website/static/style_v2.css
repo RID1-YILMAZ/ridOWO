@@ -112,3 +112,73 @@ nav, .nav, .tabs, .subnav {
   z-index: 30 !important;
 }
 /* --- /RIDOWO_STICKY_FIX --- */
+
+
+/* --- RIDOWO_MOBILE_UX & WEBHOOK SIDEBAR --- */
+.side-tabs { display:flex; align-items:center; gap:6px; flex-wrap:nowrap; }
+.side-wh-row { display:flex; flex-direction:column; gap:3px; padding:8px 10px !important; }
+.side-wh-head { display:flex; justify-content:space-between; align-items:center; gap:6px; font-size:12px; }
+.side-wh-head span { opacity:.65; font-size:11px; white-space:nowrap; }
+.side-wh-body { font-size:11.5px; opacity:.9; line-height:1.35; word-break:break-word; }
+
+@media (max-width: 899px) {
+  .topbar {
+    flex-wrap:wrap !important;
+    gap:8px !important;
+    padding:10px 12px !important;
+  }
+  .topbar-right {
+    width:100%;
+    display:flex;
+    flex-wrap:wrap;
+    align-items:center;
+    gap:6px !important;
+    justify-content:space-between;
+  }
+  .layout {
+    padding:12px 12px calc(92px + env(safe-area-inset-bottom)) !important;
+  }
+  .card {
+    padding:14px !important;
+    border-radius:14px !important;
+  }
+  .btn {
+    min-height:42px;
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    border-radius:10px;
+    font-size:14px;
+    touch-action:manipulation;
+  }
+  .btn.sm { min-height:36px; font-size:13px; padding:6px 11px; }
+  input, select, textarea {
+    min-height:44px;
+    font-size:15px !important;
+    border-radius:10px !important;
+    padding:8px 12px !important;
+    box-sizing:border-box;
+  }
+  .bottom-nav {
+    padding:6px 4px calc(8px + env(safe-area-inset-bottom)) !important;
+    gap:2px !important;
+    backdrop-filter:blur(10px);
+    -webkit-backdrop-filter:blur(10px);
+  }
+  .bottom-nav a {
+    min-height:48px;
+    padding:4px 2px !important;
+    border-radius:10px;
+    font-size:10.5px !important;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    gap:2px;
+  }
+  .bottom-nav a.active {
+    background:var(--accent-soft) !important;
+  }
+  .row { flex-wrap:wrap; }
+}
+/* --- /RIDOWO_MOBILE_UX --- */

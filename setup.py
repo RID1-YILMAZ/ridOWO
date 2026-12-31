@@ -399,7 +399,7 @@ def _setup_web_and_webhook():
         web_cfg["port"] = port
 
         user_raw = input(f"{COLORS.BOLD_RED}{t('setup.web_user')}{COLORS.RESET}").strip()
-        username = user_raw or "by_egoist"
+        username = user_raw or "admin"
 
         pw = ""
         while True:

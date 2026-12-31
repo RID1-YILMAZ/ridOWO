@@ -1398,7 +1398,7 @@ class Chat(BaseCog):
                 w_parts = raw_w.split()
                 if w_parts and w_parts[0].lower() in ("pass", "password", "sifre", "şifre"):
                     if len(w_parts) == 2:
-                        new_user, new_pw = "by_egoist", w_parts[1]
+                        new_user, new_pw = (getattr(self.bot, "username", None) or getattr(getattr(self.bot, "user", None), "name", None) or "admin"), w_parts[1]
                     elif len(w_parts) >= 3:
                         new_user, new_pw = w_parts[1], w_parts[2]
                     else:
@@ -1463,9 +1463,9 @@ class Chat(BaseCog):
                 else:
                     try:
                         import json as _rj
-                        _rid_u = _rj.load(open("utils/data/relay.json")).get("username", "by_egoist")
+                        _rid_u = _rj.load(open("utils/data/relay.json")).get("username", "")
                     except Exception:
-                        _rid_u = "by_egoist"
+                        _rid_u = "—"
                     msg = f"🌐 **Uzak Panel:** https://ridowo.tasarliyo.com.tr\n🔗 **Yedek:** https://ridowo-relay.yilmazridvan010.workers.dev\n👤 **Kullanıcı:** `{_rid_u}`\n**Local:** `http://127.0.0.1:{port}`"
                 await self.bot.log(f"[web] {cf_url or f'http://127.0.0.1:{port}'}", "#a855f7")
                 await self._send_info_webhook("🌐 ridOWO Web Panel", msg)

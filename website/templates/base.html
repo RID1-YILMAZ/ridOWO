@@ -14,7 +14,7 @@
   <header class="topbar">
     <div class="brand">🤖 rid<span>OWO</span></div>
     <div class="topbar-right">
-      <button type="button" id="side-log-toggle" class="btn sm secondary side-toggle-btn" onclick="toggleSideLogs()">📜 Logs ▸</button>
+      <button type="button" id="side-log-toggle" class="btn sm secondary side-toggle-btn" onclick="toggleSideLogs()">🔔 Panel ▸</button>
       <select id="lang-switcher" class="bot-select" onchange="switchLanguage(this.value)" title="{{ t('web.language_label') }}">
         {% for l in languages %}<option value="{{ l.code }}" {{ 'selected' if l.code == current_lang else '' }}>{{ l.code.upper() }}</option>{% endfor %}
       </select>
@@ -38,11 +38,13 @@
       {% block content %}{% endblock %}
     </main>
     <aside class="side-logs">
-      <div class="row" style="justify-content:space-between; align-items:center;">
-        <b style="font-size:13px;">📜 {{ t('web.nav_logs') }}</b>
-        <a class="btn sm secondary" href="/logs">{{ t('web.logs_f_all') }}</a>
+      <div class="side-tabs">
+        <button type="button" class="btn sm" id="st-wh" onclick="setSideTab('wh')">🔔 Webhook</button>
+        <button type="button" class="btn sm secondary" id="st-lg" onclick="setSideTab('lg')">📜 {{ t('web.nav_logs') }}</button>
+        <button type="button" class="btn sm secondary" id="st-clr" onclick="clearSideFeed()" title="Temizle" style="margin-left:auto;">🗑️</button>
       </div>
-      <div class="side-logs-body" id="side-logs-body">—</div>
+      <div class="side-logs-body" id="side-webhooks-body">—</div>
+      <div class="side-logs-body" id="side-logs-body" style="display:none;">—</div>
     </aside>
   </div>
 

@@ -57,15 +57,18 @@ if not on_mobile:
 
 
 def load_json_dict(file_path="config/captcha.toml"):
-    with open(file_path, "rb") as config_file:
-        return tomllib.load(config_file)
+    try:
+        with open(file_path, "rb") as config_file:
+            return tomllib.load(config_file)
+    except Exception as e:
+        print(f"[captcha] {file_path} okunamadi ({e}), varsayilan ayarlar kullaniliyor.")
+        return {"image_solver": {"enabled": False}}
 
 
 cap_cnf_dict = load_json_dict()
 
-if cap_cnf_dict:
-    if cap_cnf_dict["image_solver"]["enabled"]:
-        from utils.captcha_solver.image_captcha import solveImageCaptcha
+if cap_cnf_dict and cap_cnf_dict.get("image_solver", {}).get("enabled"):
+    from utils.captcha_solver.image_captcha import solveImageCaptcha
 
 
 def get_channel_name(channel):
@@ -83,6 +86,8 @@ def console_handler(cnf, captcha=True):
 
 
 def get_reccur_sleep_time(times_to_reccur):
+    if not times_to_reccur or times_to_reccur <= 0:
+        return 60
     if times_to_reccur > 600:
         # I wonder what would hapeen without this check.
         return 200

@@ -42,6 +42,64 @@ from utils.webhook import webhookSender
 from website import web_start
 
 
+
+def _startup_healthcheck_and_backup():
+    import json as _json, shutil as _shutil
+    from datetime import datetime as _dt
+    from pathlib import Path as _Path
+
+    cfg_files = [
+        "config/settings.json",
+        "config/global_settings.json",
+        "config/misc.json",
+        "config/web_users.json",
+    ]
+    for fp in cfg_files:
+        p = _Path(fp)
+        if not p.is_file():
+            continue
+        try:
+            _json.loads(p.read_text(encoding="utf-8"))
+        except Exception as e:
+            print(f"[HEALTHCHECK] BOZUK JSON: {fp} -> {e}")
+
+    tok_p = _Path("tokens.txt")
+    if not tok_p.is_file():
+        print("[HEALTHCHECK] UYARI: tokens.txt bulunamadi!")
+    else:
+        valid = 0
+        for idx, line in enumerate(tok_p.read_text(encoding="utf-8").splitlines(), 1):
+            ln = line.strip()
+            if not ln or ln.startswith("#"):
+                continue
+            parts = ln.split()
+            if len(parts) < 2 or len(parts[0]) < 20 or not parts[1].isdigit():
+                print(f"[HEALTHCHECK] UYARI: tokens.txt satir {idx} hatali formatta.")
+            else:
+                valid += 1
+        if valid == 0:
+            print("[HEALTHCHECK] UYARI: tokens.txt icinde gecerli hesap bulunamadi!")
+
+    bdir = _Path("backup")
+    bdir.mkdir(exist_ok=True)
+    ts = _dt.now().strftime("%Y%m%d_%H%M%S")
+    targets = ["config/settings.json", "config/global_settings.json", "config/web_users.json", "utils/data/db.sqlite"]
+    for fp in targets:
+        src = _Path(fp)
+        if not src.is_file():
+            continue
+        dst = bdir / f"{src.name}.{ts}.bak"
+        try:
+            _shutil.copy2(src, dst)
+            old_baks = sorted(bdir.glob(f"{src.name}.*.bak"), key=lambda x: x.stat().st_mtime, reverse=True)
+            for ob in old_baks[5:]:
+                try:
+                    ob.unlink()
+                except Exception:
+                    pass
+        except Exception as e:
+            print(f"[BACKUP] {fp} yedeklenemedi: {e}")
+
 def handle_sigint(signal_number, frame):
     print("\nCtrl+C detected. stopping code!")
     os._exit(0)
@@ -61,6 +119,8 @@ def setup_and_start_services():
 
     # Start battery check service
     syst.battery.start_battery_check()
+
+    _startup_healthcheck_and_backup()
 
     # Create database or modify if required
     create_database()

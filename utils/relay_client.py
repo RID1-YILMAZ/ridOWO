@@ -18,7 +18,7 @@ def load_or_create_conf():
     if not data.get("device_key") or len(data["device_key"]) < 16:
         data["device_key"] = secrets.token_hex(24)
     data.setdefault("relay_url", "wss://ridowo-relay.yilmazridvan010.workers.dev/_relay/ws")
-    data.setdefault("username", "by_egoist")
+    data.setdefault("username", "")
     data.setdefault("local_port", 1200)
     with open(CONF_FILE, "w", encoding="utf-8") as f:
         json.dump(data, f, indent=2)
@@ -27,6 +27,13 @@ def load_or_create_conf():
 async def forward_local(session, port, msg):
     method = msg.get("method", "GET")
     path = msg.get("path", "/")
+    if path.startswith("/api/logs/stream"):
+        return {
+            "id": msg["id"],
+            "status": 501,
+            "headers": {"Content-Type": "text/plain; charset=utf-8"},
+            "body_b64": base64.b64encode(b"SSE disabled over relay; polling active").decode("ascii"),
+        }
     headers = {
         k: v for k, v in (msg.get("headers") or {}).items()
         if k.lower() not in ("host", "content-length", "accept-encoding")
@@ -56,29 +63,44 @@ async def forward_local(session, port, msg):
             "body_b64": base64.b64encode(f"Local Flask hatasi: {e}".encode("utf-8")).decode("ascii"),
         }
 
+async def _handle_frame(ws, http_sess, port, msg, send_lock):
+    res = await forward_local(http_sess, port, msg)
+    async with send_lock:
+        await ws.send_json(res)
+
 async def run_relay():
     cfg = load_or_create_conf()
     if len(sys.argv) > 1 and sys.argv[1].strip():
         cfg["username"] = sys.argv[1].strip().lower()
         with open(CONF_FILE, "w", encoding="utf-8") as f:
             json.dump(cfg, f, indent=2)
-    ws_url = f"{cfg['relay_url']}?user={cfg['username']}&key={cfg['device_key']}"
-    port = int(cfg.get("local_port", 1200))
+    if not cfg.get("username"):
+        print("[ridOWO Relay] Kullanici adi ayarlanmamis. Web panel -> Hesap -> Relay Ayarlari uzerinden girin.", flush=True)
+        while not cfg.get("username"):
+            await asyncio.sleep(5)
+            cfg = load_or_create_conf()
     print(f"[ridOWO Relay] Kullanici: {cfg['username']} -> https://ridowo.tasarliyo.com.tr", flush=True)
 
+    delay = 3
+    send_lock = asyncio.Lock()
     async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=25)) as http_sess:
         while True:
             try:
-                async with http_sess.ws_connect(ws_url, heartbeat=25) as ws:
+                cfg = load_or_create_conf()
+                ws_url = f"{cfg['relay_url']}?user={cfg['username']}&key={cfg['device_key']}"
+                port = int(cfg.get("local_port", 1200))
+                headers = {"X-Device-Key": cfg["device_key"]}
+                async with http_sess.ws_connect(ws_url, headers=headers, heartbeat=25) as ws:
+                    delay = 3
                     print("[ridOWO Relay] Baglandi!", flush=True)
                     async for frame in ws:
                         if frame.type == aiohttp.WSMsgType.TEXT:
                             msg = json.loads(frame.data)
-                            res = await forward_local(http_sess, port, msg)
-                            await ws.send_json(res)
+                            asyncio.create_task(_handle_frame(ws, http_sess, port, msg, send_lock))
             except Exception as e:
-                print(f"[ridOWO Relay] Baglanti koptu ({e}), 3 sn sonra tekrar...", flush=True)
-                await asyncio.sleep(3)
+                print(f"[ridOWO Relay] Baglanti koptu ({e}), {delay} sn sonra tekrar...", flush=True)
+                await asyncio.sleep(delay)
+                delay = min(delay * 2, 30)
 
 if __name__ == "__main__":
     asyncio.run(run_relay())

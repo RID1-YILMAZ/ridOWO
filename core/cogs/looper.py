@@ -123,8 +123,12 @@ class Looper(BaseCog):
     def _save_pc_counts(self):
         try:
             os.makedirs(os.path.dirname(self.pc_counts_file), exist_ok=True)
-            with open(self.pc_counts_file, "w", encoding="utf-8") as f:
+            tmp = self.pc_counts_file + ".tmp"
+            with open(tmp, "w", encoding="utf-8") as f:
                 json.dump(self.pc_counts, f, indent=2, ensure_ascii=False)
+                f.flush()
+                os.fsync(f.fileno())
+            os.replace(tmp, self.pc_counts_file)
         except Exception:
             pass
 

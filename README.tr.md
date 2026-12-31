@@ -1,6 +1,6 @@
 <div align="center">
 
-# 🦉 ridOWO `v1.0.0`
+# 🦉 ridOWO `v1.1.0`
 
 **Her cihazdan yönetebileceğin web panelli, çok dilli Discord OwO otomasyonu.**
 
@@ -150,6 +150,21 @@ Cihazın dışarıya WebSocket ile bağlanır, bu yüzden port açman gerekmez. 
 - Webhook mesajları artık bildirim döngüsüne yol açmaz
 - Yazım hatası oranı artık `frequencyPercentage` değerine uyar
 </details>
+
+
+## 🧩 Tampermonkey (Tarayıcı Köprüsü — Opsiyonel)
+
+`tokens.txt` ile uğraşmadan açık `discord.com` oturumunu `ridOWO` web paneline bağlamak için Tampermonkey köprüsünü kullanabilirsin:
+
+- **Mobil (önerilen tarayıcılar):** **Lemur Browser** veya **Firefox** (standart Chrome eklenti desteklemez).
+- **PC:** Chrome / Firefox / Edge + **Tampermonkey** eklentisi.
+
+**Kurulum:**
+1. Tarayıcıya **Tampermonkey** eklentisini kur.
+2. Web panelde **Hesap** (`/account`) sayfasına gir ve **Script İndir / Kur** bağlantısına tıkla (`/static/ridowo_bridge.user.js`).
+3. Sayfadaki **Bridge Key** değerini kopyala.
+4. `discord.com`'u aç, sağ alttaki **ridOWO Bridge → ⚙️ Ayar** butonuna basıp panel URL'sini ve Bridge Key'i yapıştır.
+5. Mobilde arka planda uyumayı azaltmak için widget içindeki **🔇 Wake** (duyulmaz sesli wakelock) butonunu açabilirsin.
 
 ## 💬 Komutlar
 

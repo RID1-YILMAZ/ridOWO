@@ -1,3 +1,5 @@
+import sqlite3
+import queue
 import threading
 import itertools
 from pathlib import Path
@@ -24,6 +26,7 @@ from datetime import datetime, timedelta
 from functools import wraps
 
 from flask import (
+    Response,
     Flask,
     jsonify,
     redirect,
@@ -123,10 +126,11 @@ def _ensure_default_user():
     users = _load_users()
     if users:
         return users
-    # Ilk kurulumda varsayilan kullanici: by_egoist + mevcut panel sifresi (veya 123456)
+    bot = _get_bot()
+    def_user = (getattr(bot, "username", None) or (getattr(getattr(bot, "user", None), "name", None) if bot else None) or "admin").strip()
     init_pw = str(legacy_password or "123456")
     users = {
-        "by_egoist": {
+        def_user: {
             "password_hash": generate_password_hash(init_pw),
             "created_at": datetime.now().isoformat(timespec="seconds"),
         }
@@ -163,7 +167,15 @@ def register_bot(bot):
 
 
 def _get_bot():
-    return bot_clients[0] if bot_clients else None
+    if not bot_clients:
+        return None
+    try:
+        idx = int(session.get("bot_idx", 0))
+    except Exception:
+        idx = 0
+    if 0 <= idx < len(bot_clients):
+        return bot_clients[idx]
+    return bot_clients[0]
 
 
 def _get_chat_cog():
@@ -286,6 +298,8 @@ def inject_i18n():
 @app.route("/api/language", methods=["GET", "POST"])
 def api_language():
     if request.method == "POST":
+        if not session.get("user"):
+            return jsonify({"ok": False, "error": "Oturum gerekli"}), 401
         data = request.get_json(silent=True) or {}
         code = str(data.get("language", "")).strip().lower()
         if not set_language(code, persist=True):
@@ -320,13 +334,23 @@ def login_page():
             return redirect(url_for("dashboard_page"))
         return render_template("login.html", error=None)
 
+    ip = _client_ip()
+    locked, rem = _is_ip_locked(ip)
+    if locked:
+        return render_template("login.html", error=t("web.login_locked", sec=rem)), 429
+
     username = (request.form.get("username") or "").strip()
     pw = request.form.get("password") or ""
     users = _load_users()
     user_rec = users.get(username)
     if not user_rec or not check_password_hash(user_rec.get("password_hash", ""), pw):
-        return render_template("login.html", error="Kullanıcı adı veya şifre hatalı."), 401
+        fails, _ = _LOGIN_FAILS_V2.get(ip, (0, 0))
+        _LOGIN_FAILS_V2[ip] = (fails + 1, time.time())
+        _log_login(username or "?", False, ip)
+        return render_template("login.html", error=t("web.login_err")), 401
 
+    _LOGIN_FAILS_V2.pop(ip, None)
+    _log_login(username, True, ip)
     session["user"] = username
     return redirect(url_for("dashboard_page"))
 
@@ -397,6 +421,15 @@ def api_status():
 
     return jsonify({
         "ok": True,
+        "language": get_language(),
+        "bots": [
+            {
+                "idx": i,
+                "name": getattr(b, "username", None) or getattr(getattr(b, "user", None), "name", None) or f"Bot #{i+1}",
+            }
+            for i, b in enumerate(bot_clients)
+        ],
+        "active_bot_idx": bot_clients.index(bot) if bot in bot_clients else 0,
         "online": online,
         "username": getattr(bot, "username", None) or (getattr(getattr(bot, "user", None), "name", None) if bot else None) or "Bağlı değil",
         "channel_id": str(getattr(bot, "channel_id", 0)) if bot else "0",
@@ -694,12 +727,13 @@ def api_config_import():
     if "user" not in session:
         return jsonify({"ok": False, "error": "Unauthorized"}), 401
     data = request.get_json(silent=True)
-    if not isinstance(data, dict) or not data:
-        return jsonify({"ok": False, "error": "Invalid JSON"}), 400
+    if not isinstance(data, dict) or "commands" not in data or not isinstance(data.get("commands"), dict):
+        return jsonify({"ok": False, "error": "Invalid settings schema (missing commands)"}), 400
     Path("config/settings.json").write_text(
         json.dumps(data, indent=4, ensure_ascii=False) + "\n", encoding="utf-8"
     )
-    return jsonify({"ok": True, "message": "Settings imported. Restart bot if needed."})
+    reloaded = _reload_settings_in_memory()
+    return jsonify({"ok": True, "reloaded": reloaded, "message": "Settings imported and reloaded." if reloaded else "Settings imported. Restart bot if needed."})
 
 @app.route("/api/config", methods=["GET", "POST"])
 @_login_required_api
@@ -1043,6 +1077,24 @@ def api_stats():
     if cap_now and not _AUTO_SLEEP_STATE["prev_captcha"]:
         _AUTO_SLEEP_STATE["last_captcha_ts"] = int(time.time())
     _AUTO_SLEEP_STATE["prev_captcha"] = cap_now
+    try:
+        if os.path.isfile(DB_FILE):
+            conn = sqlite3.connect(f"file:{DB_FILE}?mode=ro", uri=True, timeout=1.5)
+            for nm, cnt in conn.execute("SELECT name, count FROM commands"):
+                nml = str(nm or "").lower()
+                if "hunt" in nml and "huntbot" not in nml:
+                    counts["hunt"] = max(counts["hunt"], int(cnt or 0))
+                elif "battle" in nml:
+                    counts["battle"] = max(counts["battle"], int(cnt or 0))
+                elif "pray" in nml:
+                    counts["pray"] = max(counts["pray"], int(cnt or 0))
+                elif "curse" in nml:
+                    counts["curse"] = max(counts["curse"], int(cnt or 0))
+                elif nml in ("coinflip", "cf", "slots", "blackjack", "bj"):
+                    counts["gamble"] += int(cnt or 0)
+            conn.close()
+    except Exception:
+        pass
     return jsonify({
         "ok": True,
         "counts": counts,
@@ -1050,4 +1102,276 @@ def api_stats():
         "net_earnings": net,
         "balance": bal,
         "last_captcha_ts": _AUTO_SLEEP_STATE["last_captcha_ts"],
+    })
+
+
+# --- RIDOWO_UPGRADES_V3 ---
+_LOG_SUBSCRIBERS = []
+_LOG_SUB_LOCK = threading.Lock()
+DB_FILE = os.path.join("utils", "data", "db.sqlite")
+
+_orig_website_append = website_append
+def website_append(content):
+    _orig_website_append(content)
+    with _LOG_SUB_LOCK:
+        dead = []
+        for q in _LOG_SUBSCRIBERS:
+            try:
+                q.put_nowait(content)
+            except Exception:
+                dead.append(q)
+        for q in dead:
+            _LOG_SUBSCRIBERS.remove(q)
+
+@app.route("/api/logs/clear", methods=["POST"])
+@_login_required_api
+def api_logs_clear():
+    website_logs.clear()
+    return jsonify({"ok": True})
+
+@app.route("/api/logs/download")
+@_login_required_api
+def api_logs_download():
+    lines = [_strip_html(x) for x in list(website_logs)]
+    body = "\n".join(lines) + "\n"
+    return Response(
+        body,
+        mimetype="text/plain; charset=utf-8",
+        headers={"Content-Disposition": "attachment; filename=ridowo_logs.txt"},
+    )
+
+@app.route("/api/logs/stream")
+@_login_required_api
+def api_logs_stream():
+    q = queue.Queue(maxsize=100)
+    with _LOG_SUB_LOCK:
+        _LOG_SUBSCRIBERS.append(q)
+    def gen():
+        try:
+            yield "event: init\ndata: " + json.dumps(website_logs[-100:], ensure_ascii=False) + "\n\n"
+            while True:
+                try:
+                    msg = q.get(timeout=20)
+                    yield "data: " + json.dumps(msg, ensure_ascii=False) + "\n\n"
+                except queue.Empty:
+                    yield ": keepalive\n\n"
+        finally:
+            with _LOG_SUB_LOCK:
+                if q in _LOG_SUBSCRIBERS:
+                    _LOG_SUBSCRIBERS.remove(q)
+    return Response(gen(), mimetype="text/event-stream", headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
+
+@app.route("/api/bots/select", methods=["POST"])
+@_login_required_api
+def api_bots_select():
+    body = request.get_json(silent=True) or {}
+    try:
+        idx = int(body.get("idx", 0))
+    except Exception:
+        return jsonify({"ok": False, "error": "Invalid bot index"}), 400
+    if not (0 <= idx < len(bot_clients)):
+        return jsonify({"ok": False, "error": "Bot not found"}), 404
+    session["bot_idx"] = idx
+    return jsonify({"ok": True, "active_bot_idx": idx})
+
+@app.route("/api/stats/db", methods=["GET"])
+@_login_required_api
+def api_stats_db():
+    out = {"ok": True, "commands": {}, "hourly_earnings": [0] * 24, "gamble": {"wins": 0, "losses": 0, "net": 0}}
+    if not os.path.isfile(DB_FILE):
+        return jsonify(out)
+    try:
+        conn = sqlite3.connect(f"file:{DB_FILE}?mode=ro", uri=True, timeout=2.0)
+        cur = conn.cursor()
+        for name, cnt in cur.execute("SELECT name, count FROM commands"):
+            out["commands"][str(name)] = int(cnt or 0)
+        for hr, earn in cur.execute("SELECT hour, SUM(earnings) FROM cowoncy_earnings GROUP BY hour"):
+            if hr is not None and 0 <= int(hr) < 24:
+                out["hourly_earnings"][int(hr)] = int(earn or 0)
+        row = cur.execute("SELECT COALESCE(SUM(wins),0), COALESCE(SUM(losses),0), COALESCE(SUM(net),0) FROM gamble_winrate").fetchone()
+        if row:
+            out["gamble"] = {"wins": int(row[0]), "losses": int(row[1]), "net": int(row[2])}
+        conn.close()
+    except Exception:
+        pass
+    return jsonify(out)
+
+
+# --- RIDOWO_RELAY_SETTINGS ---
+RELAY_FILE = os.path.join("utils", "data", "relay.json")
+
+@app.route("/api/relay", methods=["GET", "POST"])
+@_login_required_api
+def api_relay():
+    default_url = "wss://ridowo-relay.yilmazridvan010.workers.dev/_relay/ws"
+    data = _read_json(RELAY_FILE, {})
+    if not isinstance(data, dict):
+        data = {}
+    if request.method == "GET":
+        key = str(data.get("device_key") or "")
+        return jsonify({
+            "ok": True,
+            "username": str(data.get("username") or ""),
+            "relay_url": str(data.get("relay_url") or default_url),
+            "local_port": int(data.get("local_port") or 1200),
+            "device_key_set": bool(key),
+            "device_key_preview": (key[:6] + "…") if len(key) > 6 else "",
+        })
+    body = request.get_json(silent=True) or {}
+    username = str(body.get("username", data.get("username", ""))).strip().lower()
+    relay_url = str(body.get("relay_url", data.get("relay_url", default_url))).strip()
+    if not relay_url.startswith(("ws://", "wss://")):
+        return jsonify({"ok": False, "error": "Relay URL ws:// veya wss:// ile baslamali."}), 400
+    try:
+        local_port = int(body.get("local_port", data.get("local_port", 1200)))
+    except Exception:
+        return jsonify({"ok": False, "error": "Gecersiz port."}), 400
+    key = str(data.get("device_key") or "")
+    if body.get("regen_key") or len(key) < 16:
+        key = secrets.token_hex(24)
+    new_cfg = {
+        "username": username,
+        "relay_url": relay_url,
+        "local_port": local_port,
+        "device_key": key,
+    }
+    _write_json(RELAY_FILE, new_cfg)
+    return jsonify({
+        "ok": True,
+        "username": username,
+        "relay_url": relay_url,
+        "local_port": local_port,
+        "device_key_preview": key[:6] + "…",
+        "message": "Relay ayarlari kaydedildi (yeni ayarlar sonraki baglantida aktif olur).",
+    })
+
+
+# --- RIDOWO_WEBHOOK_FEED ---
+website_webhooks = []
+
+def website_append_webhook(payload):
+    if not isinstance(payload, dict):
+        entry = {"title": "Webhook", "body": _strip_html(str(payload)), "ts": datetime.now().strftime("%H:%M:%S")}
+    else:
+        title = ""
+        body_parts = []
+        color = ""
+        embeds = payload.get("embeds") or []
+        if embeds and isinstance(embeds, list) and isinstance(embeds[0], dict):
+            e0 = embeds[0]
+            title = _strip_html(str(e0.get("title") or ""))
+            desc = _strip_html(str(e0.get("description") or ""))
+            if desc:
+                body_parts.append(desc)
+            for f in (e0.get("fields") or []):
+                if isinstance(f, dict):
+                    fn = _strip_html(str(f.get("name") or ""))
+                    fv = _strip_html(str(f.get("value") or ""))
+                    if fn or fv:
+                        body_parts.append(f"{fn}: {fv}" if fn else fv)
+            cval = e0.get("color")
+            if isinstance(cval, int):
+                color = f"#{cval:06x}"
+        content = _strip_html(str(payload.get("content") or ""))
+        if content:
+            body_parts.insert(0, content)
+        entry = {
+            "title": title or "Webhook",
+            "body": " · ".join(body_parts)[:500],
+            "color": color,
+            "ts": datetime.now().strftime("%H:%M:%S"),
+        }
+    website_webhooks.append(entry)
+    if len(website_webhooks) > 100:
+        website_webhooks.pop(0)
+
+@app.route("/api/webhooks")
+@_login_required_api
+def api_webhooks():
+    return jsonify({"ok": True, "items": list(reversed(website_webhooks[-60:]))})
+
+@app.route("/api/webhooks/clear", methods=["POST"])
+@_login_required_api
+def api_webhooks_clear():
+    website_webhooks.clear()
+    return jsonify({"ok": True})
+
+
+# --- RIDOWO_BROWSER_BRIDGE ---
+BRIDGE_FILE = os.path.join("utils", "data", "bridge.json")
+_BRIDGE_STATE = {"online": False, "last_seen": 0, "channel_id": "", "source": ""}
+
+def _load_or_create_bridge_key():
+    d = _read_json(BRIDGE_FILE, {})
+    if not isinstance(d, dict):
+        d = {}
+    key = str(d.get("key") or "")
+    if len(key) < 24:
+        key = secrets.token_hex(24)
+        d["key"] = key
+        _write_json(BRIDGE_FILE, d)
+    return key
+
+def _check_bridge_key():
+    expected = _load_or_create_bridge_key()
+    got = (request.headers.get("X-Bridge-Key") or "").strip()
+    return bool(got and secrets.compare_digest(got, expected))
+
+@app.route("/api/bridge/info", methods=["GET"])
+@_login_required_api
+def api_bridge_info():
+    key = _load_or_create_bridge_key()
+    return jsonify({
+        "ok": True,
+        "bridge_key": key,
+        "script_url": "/static/ridowo_bridge.user.js",
+        "online": (time.time() - _BRIDGE_STATE["last_seen"]) < 30,
+        "last_seen": _BRIDGE_STATE["last_seen"],
+        "channel_id": _BRIDGE_STATE["channel_id"],
+    })
+
+@app.route("/api/bridge/state", methods=["GET"])
+def api_bridge_state():
+    if not _check_bridge_key():
+        return jsonify({"ok": False, "error": "Invalid bridge key"}), 403
+    bot = _get_bot()
+    st = getattr(getattr(bot, "ch", None), "command_handler_status", None) if bot else None
+    return jsonify({
+        "ok": True,
+        "language": get_language(),
+        "sleep": bool(getattr(st, "sleep", False)) if st else False,
+        "pray_sleep": bool(getattr(st, "pray_sleep", False)) if st else False,
+        "captcha": bool(getattr(st, "captcha", False)) if st else False,
+        "channel_id": str(getattr(bot, "channel_id", 0)) if bot else "",
+    })
+
+@app.route("/api/bridge/heartbeat", methods=["POST"])
+def api_bridge_heartbeat():
+    if not _check_bridge_key():
+        return jsonify({"ok": False, "error": "Invalid bridge key"}), 403
+    body = request.get_json(silent=True) or {}
+    _BRIDGE_STATE["online"] = True
+    _BRIDGE_STATE["last_seen"] = int(time.time())
+    _BRIDGE_STATE["channel_id"] = str(body.get("channel_id") or "")
+    _BRIDGE_STATE["source"] = str(body.get("source") or "browser")
+    log_msg = str(body.get("log") or "").strip()
+    if log_msg:
+        website_append(f"[{datetime.now().strftime('%H:%M:%S')}] [Bridge] {_strip_html(log_msg)[:200]}")
+    if body.get("captcha"):
+        bot = _get_bot()
+        st = getattr(getattr(bot, "ch", None), "command_handler_status", None) if bot else None
+        if st:
+            st.captcha = True
+        if "website_append_webhook" in globals():
+            website_append_webhook({"embeds": [{"title": "⚠️ Captcha (Browser Bridge)", "description": "Tarayıcı oturumunda captcha algılandı.", "color": 0xef4444}]})
+    bot = _get_bot()
+    st = getattr(getattr(bot, "ch", None), "command_handler_status", None) if bot else None
+    return jsonify({
+        "ok": True,
+        "state": {
+            "sleep": bool(getattr(st, "sleep", False)) if st else False,
+            "pray_sleep": bool(getattr(st, "pray_sleep", False)) if st else False,
+            "captcha": bool(getattr(st, "captcha", False)) if st else False,
+            "language": get_language(),
+        }
     })

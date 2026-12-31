@@ -24,3 +24,18 @@ __pycache__/
 # --- Dil dosyalari repoda kalsin ---
 !utils/locales/*.json
 utils/data/*.sqlite*
+
+# --- ridOWO v1.1.0 ek korumalar ---
+backup/
+*.bak
+*.tmp
+config/*.settings.json
+config/web_users.json
+utils/data/bridge.json
+utils/data/relay.json
+utils/data/*.json
+utils/data/*.key
+utils/data/*.sqlite*
+tokens.txt
+.env
+*.log

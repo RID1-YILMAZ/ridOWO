@@ -70,13 +70,23 @@ def deep_merge(old, new):
 
 
 def merge_json_carry_over(path, prev_dict):
+    import shutil
+    from datetime import datetime
+    os.makedirs("backup", exist_ok=True)
+    if os.path.isfile(path):
+        ts = datetime.now().strftime("%Y%m%d_%H%M%S")
+        shutil.copy2(path, os.path.join("backup", f"{os.path.basename(path)}.{ts}.bak"))
+    if os.path.basename(path) == "web_users.json" and prev_dict:
+        with open(path, "w", encoding="utf-8") as f:
+            json.dump(prev_dict, f, indent=4, ensure_ascii=False)
+        return
     with open(path, "r", encoding="utf-8") as f:
         main_data = json.load(f)
 
     updated_data = deep_merge(prev_dict, main_data)
 
     with open(path, "w", encoding="utf-8") as f:
-        json.dump(updated_data, f, indent=4)
+        json.dump(updated_data, f, indent=4, ensure_ascii=False)
 
 
 def ensure_git_safe_directory():

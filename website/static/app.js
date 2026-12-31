@@ -175,9 +175,12 @@ function toggleSideLogs() {
   if (btn) btn.textContent = collapsed ? "📜 Logs ◂" : "📜 Logs ▸";
 }
 function _cleanLogTxt(raw) {
-  const d = document.createElement("div");
-  d.innerHTML = String(raw || "");
-  return (d.textContent || "").replace(/\s+/g, " ").trim();
+  try {
+    const doc = new DOMParser().parseFromString(String(raw || ""), "text/html");
+    return (doc.body.textContent || "").replace(/\s+/g, " ").trim();
+  } catch (e) {
+    return String(raw || "").replace(/<[^>]*>/g, "").replace(/\s+/g, " ").trim();
+  }
 }
 async function _pollSideLogs() {
   const box = document.getElementById("side-logs-body");
@@ -238,9 +241,87 @@ async function _pollSideLogs() {
         if (b) b.href = url;
         if (l) l.textContent = url;
         el.style.display = s.captcha ? "flex" : "none";
+        if (s.language && document.documentElement.lang && s.language.toLowerCase() !== document.documentElement.lang.toLowerCase()) {
+          location.reload();
+          return;
+        }
+        const bs = document.getElementById("bot-switcher");
+        if (bs && Array.isArray(s.bots) && s.bots.length > 1) {
+          bs.style.display = "";
+          if (bs.options.length !== s.bots.length) {
+            bs.innerHTML = s.bots.map(x => `<option value="${x.idx}">${String(x.name||"").replace(/[<>&]/g,"")}</option>`).join("");
+          }
+          if (typeof s.active_bot_idx === "number") bs.value = String(s.active_bot_idx);
+        }
       } catch(e){}
     };
     pollCap();
     setInterval(pollCap, 4000);
   });
 })();
+
+
+async function switchLanguage(code) {
+  try {
+    const r = await api("/api/language", { method: "POST", body: JSON.stringify({ language: code }) });
+    if (r && r.ok) location.reload();
+  } catch (e) {}
+}
+
+async function switchBotAccount(idx) {
+  try {
+    const r = await api("/api/bots/select", { method: "POST", body: JSON.stringify({ idx: Number(idx) }) });
+    if (r && r.ok) location.reload();
+  } catch (e) {}
+}
+
+
+let __sideTab = "wh";
+try { __sideTab = localStorage.getItem("ridowo_side_tab") || "wh"; } catch (e) {}
+function setSideTab(tab) {
+  __sideTab = tab === "lg" ? "lg" : "wh";
+  try { localStorage.setItem("ridowo_side_tab", __sideTab); } catch (e) {}
+  const whB = document.getElementById("side-webhooks-body");
+  const lgB = document.getElementById("side-logs-body");
+  const tWh = document.getElementById("st-wh");
+  const tLg = document.getElementById("st-lg");
+  if (whB) whB.style.display = __sideTab === "wh" ? "flex" : "none";
+  if (lgB) lgB.style.display = __sideTab === "lg" ? "flex" : "none";
+  if (tWh) tWh.classList.toggle("secondary", __sideTab !== "wh");
+  if (tLg) tLg.classList.toggle("secondary", __sideTab !== "lg");
+  _pollSideFeed();
+}
+function _escHtml(s) {
+  return String(s || "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+}
+async function _pollSideFeed() {
+  if (window.innerWidth < 900 || document.body.classList.contains("logs-collapsed")) return;
+  if (__sideTab === "wh") {
+    const box = document.getElementById("side-webhooks-body");
+    if (!box) return;
+    try {
+      const r = await fetch("/api/webhooks");
+      if (!r.ok) return;
+      const d = await r.json();
+      const items = d.items || [];
+      box.innerHTML = items.length ? items.map(it => {
+        const col = it.color || "var(--accent)";
+        return `<div class="side-log-row side-wh-row" style="border-left-color:${_escHtml(col)};">
+          <div class="side-wh-head"><b>${_escHtml(it.title || "Webhook")}</b><span>${_escHtml(it.ts || "")}</span></div>
+          ${it.body ? `<div class="side-wh-body">${_escHtml(it.body)}</div>` : ""}
+        </div>`;
+      }).join("") : `<div class="stat-label" style="padding:8px 0;">—</div>`;
+    } catch (e) {}
+  } else {
+    if (typeof _pollSideLogs === "function") _pollSideLogs();
+  }
+}
+async function clearSideFeed() {
+  const url = __sideTab === "wh" ? "/api/webhooks/clear" : "/api/logs/clear";
+  try { await api(url, { method: "POST" }); } catch (e) {}
+  _pollSideFeed();
+}
+document.addEventListener("DOMContentLoaded", () => {
+  setSideTab(__sideTab);
+  setInterval(_pollSideFeed, 4000);
+});
