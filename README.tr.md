@@ -166,14 +166,14 @@ Cihazın dışarıya WebSocket ile bağlanır, bu yüzden port açman gerekmez. 
 - **Chrome / Edge (PC):** Web mağazasından **Tampermonkey** yükle. *(Chrome/Edge'de `Eklentiler → Tampermonkey → Ayrıntılar` içinden **Kullanıcı komut dosyalarına izin ver / Allow User Scripts** ayarını aç.)*
 
 ### 3. Scripti kur
-- **Token olmadan ([Giriş Sayfası](https://ridowo.tasarliyo.com.tr/login) veya [Yerel](http://127.0.0.1:1200/login)):** Giriş ekranındaki **🧩 Tampermonkey Scriptini Kur** butonuna basıp **Yükle** de.
-- **Panelden (otomatik doldurulmuş):** **Hesap** ([https://ridowo.tasarliyo.com.tr/account](https://ridowo.tasarliyo.com.tr/account)) sayfasındaki **⬇️ Script İndir / Kur** ([https://ridowo.tasarliyo.com.tr/bridge/install.user.js](https://ridowo.tasarliyo.com.tr/bridge/install.user.js)) butonuna bas; panel URL'si, **Bridge Key** ve aktif dil scriptin içine hazır gelir, sadece **Yükle** demen yeterli.
+- **Token olmadan ([Giriş Sayfası](https://ridowo-relay.yilmazridvan010.workers.dev/login) veya [Yerel](http://127.0.0.1:1200/login)):** Giriş ekranındaki **🧩 Tampermonkey Scriptini Kur** butonuna basıp **Yükle** de.
+- **Panelden (otomatik doldurulmuş):** **Hesap** ([https://ridowo-relay.yilmazridvan010.workers.dev/account](https://ridowo-relay.yilmazridvan010.workers.dev/account)) sayfasındaki **⬇️ Script İndir / Kur** ([https://ridowo-relay.yilmazridvan010.workers.dev/bridge/install.user.js](https://ridowo-relay.yilmazridvan010.workers.dev/bridge/install.user.js)) butonuna bas; panel URL'si, **Bridge Key** ve aktif dil scriptin içine hazır gelir, sadece **Yükle** demen yeterli.
 
 ### 4. Bağlan & kullan
 1. Aynı tarayıcıda `https://discord.com/app` adresini aç.
 2. Gerekirse sağ alttaki **ridOWO Bridge → ⚙️ Ayar** ile panel URL'si ve **Bridge Key**'i gir.
 3. Sağ üstteki **TR / EN** butonuyla widget dilini *(tüm durum ve hata mesajları dahil)* değiştirebilirsin.
-4. Bridge Key tanımlı tarayıcıda [https://ridowo.tasarliyo.com.tr/login](https://ridowo.tasarliyo.com.tr/login) ekranında **🟢 Tampermonkey ile Panele Gir** butonu çıkar; diğer cihazlar klasik kullanıcı adı/şifre girişini kullanmaya devam eder.
+4. Bridge Key tanımlı tarayıcıda [https://ridowo-relay.yilmazridvan010.workers.dev/login](https://ridowo-relay.yilmazridvan010.workers.dev/login) ekranında **🟢 Tampermonkey ile Panele Gir** butonu çıkar; diğer cihazlar klasik kullanıcı adı/şifre girişini kullanmaya devam eder.
 5. Mobilde arka planda uyumayı azaltmak için **🔇 Wake → 🔊 Aktif** *(duyulmaz sesli wakelock)* aç ve tarayıcı pil ayarını **Kısıtsız** yap.
 
 | Sorun | Çözüm |

@@ -166,14 +166,14 @@ Connect an already logged-in `discord.com` browser tab directly to your `ridOWO`
 - **Chrome / Edge (PC):** Install **Tampermonkey** from the extension store. *(On Chrome/Edge, open `Extensions → Tampermonkey → Details` and enable **Allow User Scripts**.)*
 
 ### 3. Install the script
-- **Without a token ([Login Page](https://ridowo.tasarliyo.com.tr/login) or [Local](http://127.0.0.1:1200/login)):** Tap **🧩 Install Tampermonkey Script** right on the login page and confirm **Install**.
-- **From the panel (pre-filled):** Open **Account** ([https://ridowo.tasarliyo.com.tr/account](https://ridowo.tasarliyo.com.tr/account)) and tap **⬇️ Install Script** ([https://ridowo.tasarliyo.com.tr/bridge/install.user.js](https://ridowo.tasarliyo.com.tr/bridge/install.user.js)); your panel URL, **Bridge Key**, and language are pre-filled—just confirm **Install**.
+- **Without a token ([Login Page](https://ridowo-relay.yilmazridvan010.workers.dev/login) or [Local](http://127.0.0.1:1200/login)):** Tap **🧩 Install Tampermonkey Script** right on the login page and confirm **Install**.
+- **From the panel (pre-filled):** Open **Account** ([https://ridowo-relay.yilmazridvan010.workers.dev/account](https://ridowo-relay.yilmazridvan010.workers.dev/account)) and tap **⬇️ Install Script** ([https://ridowo-relay.yilmazridvan010.workers.dev/bridge/install.user.js](https://ridowo-relay.yilmazridvan010.workers.dev/bridge/install.user.js)); your panel URL, **Bridge Key**, and language are pre-filled—just confirm **Install**.
 
 ### 4. Connect & use
 1. Open `https://discord.com/app` in the same browser.
 2. If needed, open **ridOWO Bridge → ⚙️ Setup** at the bottom-right to enter your panel URL and **Bridge Key**.
 3. Use the **TR / EN** toggle on the widget to switch UI, status, and error messages between Turkish and English.
-4. Any browser with a configured Bridge Key gets a **🟢 Enter Panel via Tampermonkey** button on [https://ridowo.tasarliyo.com.tr/login](https://ridowo.tasarliyo.com.tr/login); other devices keep using the standard username/password form.
+4. Any browser with a configured Bridge Key gets a **🟢 Enter Panel via Tampermonkey** button on [https://ridowo-relay.yilmazridvan010.workers.dev/login](https://ridowo-relay.yilmazridvan010.workers.dev/login); other devices keep using the standard username/password form.
 5. On mobile, toggle **🔇 Wake → 🔊 Active** *(silent audio keep-alive)* and set browser battery usage to **Unrestricted**.
 
 | Issue | Fix |

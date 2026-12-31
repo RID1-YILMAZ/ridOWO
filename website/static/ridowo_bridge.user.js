@@ -10,6 +10,7 @@
 // @match        http://127.0.0.1:*/*
 // @match        http://localhost:*/*
 // @match        https://ridowo.tasarliyo.com.tr/*
+// @match        https://ridowo-relay.yilmazridvan010.workers.dev/*
 // @grant        GM_xmlhttpRequest
 // @grant        GM_getValue
 // @grant        GM_setValue
@@ -17,6 +18,7 @@
 // @connect      127.0.0.1
 // @connect      localhost
 // @connect      ridowo.tasarliyo.com.tr
+// @connect      ridowo-relay.yilmazridvan010.workers.dev
 // @connect      *
 // @run-at       document-idle
 // ==/UserScript==
