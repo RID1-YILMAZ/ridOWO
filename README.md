@@ -154,17 +154,40 @@ Your device connects outward over WebSocket, so no port needs to be opened. The 
 
 ## 🧩 Tampermonkey (Browser Bridge — Optional)
 
-You can connect an already logged-in `discord.com` browser session directly to the `ridOWO` web panel without editing `tokens.txt`:
+Connect an already logged-in `discord.com` browser tab directly to your `ridOWO` web panel without editing `tokens.txt`.
 
-- **Mobile (recommended browsers):** **Lemur Browser** or **Firefox** (standard Chrome doesn't support extensions).
-- **Desktop:** Chrome / Firefox / Edge + **Tampermonkey** extension.
+### 1. Pick a supported browser
+- **Android (recommended):** **Lemur Browser** or **Firefox** *(standard Chrome does not support extensions)*
+- **Desktop (PC):** Chrome, Edge, or Firefox
 
-**Setup:**
-1. Install the **Tampermonkey** extension.
-2. Open the **Account** (`/account`) page in the web panel and click **Install Script** (`/static/ridowo_bridge.user.js`).
-3. Copy your **Bridge Key**.
-4. Open `discord.com`, click **ridOWO Bridge → ⚙️** at the bottom-right, and enter your panel URL and Bridge Key.
-5. On mobile, toggle **🔇 Wake** (silent audio keep-alive) to help prevent the browser tab from sleeping.
+### 2. Install the Tampermonkey extension
+- **Lemur Browser (Android):** Menu → **Extensions** → install **Tampermonkey** from the Chrome Web Store.
+- **Firefox (Android):** Menu → **Extensions** → add **Tampermonkey**.
+- **Chrome / Edge (PC):** Install **Tampermonkey** from the extension store. *(On Chrome/Edge, open `Extensions → Tampermonkey → Details` and enable **Allow User Scripts**.)*
+
+### 3. Install the script in one tap
+1. Open your `ridOWO` web panel and go to **Account** (`/account`).
+2. In the **Tampermonkey (Browser Bridge)** card, click **⬇️ Install Script**.
+3. When Tampermonkey opens, click **Install**.
+4. Click **📋 Copy Key** on the same card to copy your **Bridge Key**.
+
+### 4. Connect Discord
+1. Open `https://discord.com/app` in the same browser and sign in.
+2. Click **⚙️** inside the **ridOWO Bridge** widget at the bottom-right.
+3. Paste your panel URL *(same device: `http://127.0.0.1:1200`, remote: your relay panel URL)*.
+4. Paste your **Bridge Key** and save.
+5. Within a few seconds the status will switch to **🟢 Panel Bağlı**.
+
+### 5. Keep mobile tabs awake
+- Toggle **🔇 Wake** → **🔊 Aktif** inside the widget *(plays silent audio to reduce browser throttling)*.
+- Set your browser's Android battery usage to **Unrestricted**.
+
+| Issue | Fix |
+| :--- | :--- |
+| `Bridge Key girilmedi` | Copy the key from **Account** and paste it in **⚙️** |
+| `Bağlantı yok` | Make sure the panel is running (`bash start.sh`) and remove any trailing `/` from the URL |
+| Widget not visible | Check that **ridOWO Browser Bridge** is enabled in Tampermonkey and refresh the tab |
+| Stops in background (mobile) | Enable **🔊 Aktif** (Wake) and set browser battery usage to **Unrestricted** |
 
 ## 💬 Commands
 

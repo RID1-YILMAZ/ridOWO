@@ -154,17 +154,40 @@ Cihazın dışarıya WebSocket ile bağlanır, bu yüzden port açman gerekmez. 
 
 ## 🧩 Tampermonkey (Tarayıcı Köprüsü — Opsiyonel)
 
-`tokens.txt` ile uğraşmadan açık `discord.com` oturumunu `ridOWO` web paneline bağlamak için Tampermonkey köprüsünü kullanabilirsin:
+`tokens.txt` ile uğraşmadan açık `discord.com` sekmeni doğrudan `ridOWO` web paneline bağlayabilirsin.
 
-- **Mobil (önerilen tarayıcılar):** **Lemur Browser** veya **Firefox** (standart Chrome eklenti desteklemez).
-- **PC:** Chrome / Firefox / Edge + **Tampermonkey** eklentisi.
+### 1. Doğru tarayıcıyı seç
+- **Android (önerilen):** **Lemur Browser** veya **Firefox** *(standart Chrome eklenti desteklemez)*
+- **Bilgisayar (PC):** Chrome, Edge veya Firefox
 
-**Kurulum:**
-1. Tarayıcıya **Tampermonkey** eklentisini kur.
-2. Web panelde **Hesap** (`/account`) sayfasına gir ve **Script İndir / Kur** bağlantısına tıkla (`/static/ridowo_bridge.user.js`).
-3. Sayfadaki **Bridge Key** değerini kopyala.
-4. `discord.com`'u aç, sağ alttaki **ridOWO Bridge → ⚙️ Ayar** butonuna basıp panel URL'sini ve Bridge Key'i yapıştır.
-5. Mobilde arka planda uyumayı azaltmak için widget içindeki **🔇 Wake** (duyulmaz sesli wakelock) butonunu açabilirsin.
+### 2. Tampermonkey eklentisini kur
+- **Lemur Browser (Android):** Menü → **Eklentiler / Extensions** → Chrome Web Store'dan **Tampermonkey** yükle.
+- **Firefox (Android):** Menü → **Eklentiler** → **Tampermonkey** seçip ekle.
+- **Chrome / Edge (PC):** Web mağazasından **Tampermonkey** yükle. *(Chrome/Edge'de `Eklentiler → Tampermonkey → Ayrıntılar` içinden **Kullanıcı komut dosyalarına izin ver / Allow User Scripts** ayarını aç.)*
+
+### 3. Scripti tek tıkla ekle
+1. `ridOWO` web panelini aç ve **Hesap** (`/account`) sayfasına gir.
+2. **Tampermonkey (Tarayıcı Köprüsü)** kartındaki **⬇️ Script İndir / Kur** butonuna bas.
+3. Tampermonkey sekmesi açılınca **Yükle / Install** butonuna dokun.
+4. Aynı karttaki **📋 Key Kopyala** butonuna basarak **Bridge Key**'i kopyala.
+
+### 4. Discord ile bağla
+1. Aynı tarayıcıda `https://discord.com/app` adresini aç ve giriş yap.
+2. Sağ alttaki **ridOWO Bridge** kutusunda **⚙️ Ayar** butonuna bas.
+3. İlk kutuya panel adresini yaz *(aynı cihazda: `http://127.0.0.1:1200`, uzaktan: kendi relay panel adresin)*.
+4. İkinci kutuya kopyaladığın **Bridge Key**'i yapıştır ve kaydet.
+5. Birkaç saniye içinde durum **🟢 Panel Bağlı** olur.
+
+### 5. Mobilde kapanmaması için ipucu
+- Sağ alttaki **ridOWO Bridge** kutusunda **🔇 Wake** butonuna basıp **🔊 Aktif** yap *(duyulmaz ses çalarak sekmenin uyumasını azaltır)*.
+- Android ayarlarından tarayıcının pil kullanımını **Kısıtsız** yap.
+
+| Sorun | Çözüm |
+| :--- | :--- |
+| `Bridge Key girilmedi` | Panel → **Hesap** sayfasından key'i kopyalayıp **⚙️ Ayar**'a yapıştır |
+| `Bağlantı yok` | Panelin açık olduğundan (`bash start.sh`) ve URL sonunda `/` olmadığından emin ol |
+| Sağ altta kutu görünmüyor | Tampermonkey simgesinden **ridOWO Browser Bridge**'in açık olduğunu kontrol edip sayfayı yenile |
+| Mobilde arka planda duruyor | **🔊 Aktif** (Wake) butonunu aç ve tarayıcı pil ayarını **Kısıtsız** yap |
 
 ## 💬 Komutlar
 
