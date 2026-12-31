@@ -33,28 +33,7 @@
   </div>
 </div>
 
-<div class="card">
-  <h3>Aktif Kanal Değiştir</h3>
-  <div class="row">
-    <input id="sw-ch" placeholder="Kanal ID" style="flex:1; min-width:140px;">
-    <input id="sw-note" placeholder="Etiket (isteğe bağlı)" style="flex:1; min-width:120px;">
-    <button class="btn" onclick="switchCh()">Geçiş Yap</button>
-    <button class="btn secondary" onclick="saveChannel()">+ Kaydet</button>
-  </div>
-
-  <div style="margin-top:14px;">
-    <div class="stat-label" style="margin-bottom:6px;">Kayıtlı Kanallar</div>
-    <div class="row" id="ch-saved" style="flex-wrap:wrap; gap:6px;"></div>
-  </div>
-
-  <div style="margin-top:12px;">
-    <div class="row" style="justify-content:space-between; align-items:center; margin-bottom:6px;">
-      <span class="stat-label">Son Kullanılan Kanallar</span>
-      <button class="btn sm secondary" onclick="clearRecent()" style="font-size:11px;">Temizle</button>
-    </div>
-    <div class="row" id="ch-recent" style="flex-wrap:wrap; gap:6px;"></div>
-  </div>
-</div>
+<div class="card"><div class="row" style="justify-content:space-between;align-items:center;"><div><h3 style="margin:0;">Kanallar & LoopChannels</h3><div class="stat-label">Kanal geçişi ve otomatik döngü ayarları Kanallar sekmesinde.</div></div><a class="btn sm" href="/channels">📺 Kanallar</a></div></div>
 
 <div class="grid">
   <div class="card">
@@ -114,7 +93,6 @@ async function load() {
     <div><b>Pray Hedef:</b> ${idChip(s.pray.user_id, s.pray.user_name)}</div>
     <div><b>PrayCount:</b> ${s.pray.count_enabled ? "AÇIK" : "KAPALI"}</div>
   `;
-  loadChannels();
 }
 
 async function loadChannels() {
@@ -153,15 +131,12 @@ async function saveChannel() {
   await api("/api/channels", { method: "POST", body: JSON.stringify({ action: "save", channel_id: cid, note }) });
   document.getElementById("sw-note").value = "";
   showToast("Kanal kaydedildi");
-  loadChannels();
 }
 async function rmChannel(cid) {
   await api("/api/channels", { method: "POST", body: JSON.stringify({ action: "remove", channel_id: cid }) });
-  loadChannels();
 }
 async function clearRecent() {
   await api("/api/channels", { method: "POST", body: JSON.stringify({ action: "clear_recent" }) });
-  loadChannels();
 }
 load();
 setInterval(load, 6000);

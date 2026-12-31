@@ -74,6 +74,7 @@ class Looper(BaseCog):
         self.curse_counter = itertools.count(start=1)
         self.pc_counts_file = os.path.join("utils", "data", "pray_curse_counts.json")
         self.pc_counts = self._load_pc_counts()
+        self.pc_log_file = os.path.join("utils", "data", "pray_curse_log.json")
         self._pending_pc = {}  # {channel_id: (cmd_name, target_id, sent_ts)}
 
         # For making code easier to read, last_ran will be connected
@@ -132,6 +133,18 @@ class Looper(BaseCog):
         except Exception:
             pass
 
+    def _append_pc_log(self, e):
+        try:
+            import json as _j, os as _o
+            _o.makedirs(_o.path.dirname(self.pc_log_file), exist_ok=True)
+            d = _j.load(open(self.pc_log_file, encoding="utf-8")) if _o.path.exists(self.pc_log_file) else []
+            d = (d if isinstance(d, list) else []) + [e]
+            d = d[-500:]
+            tmp = self.pc_log_file + ".tmp"
+            with open(tmp, "w", encoding="utf-8") as f: _j.dump(d, f, ensure_ascii=False, indent=2)
+            _o.replace(tmp, self.pc_log_file)
+        except Exception: pass
+
     def _get_pc_count(self, channel_id: int, cmd_name: str, target_id: str) -> int:
         ch_map = self.pc_counts.get(str(channel_id), {})
         return int(ch_map.get(f"{cmd_name}:{target_id}", 0))
@@ -166,7 +179,8 @@ class Looper(BaseCog):
         is_curse_ok = cmd_name == "curse" and any(k in txt for k in ("cursed", "puts a curse", "curses", "cursed for"))
         if is_pray_ok or is_curse_ok:
             # Sadece ilgili kullanıcı adı/ID veya bizim gönderdiğimiz pray/curse onayı
-            new_count = self._inc_pc_count(ch_id, cmd_name, target_id)
+            new_count = max(self._get_pc_count(ch_id, cmd_name, target_id), 1)
+            self._append_pc_log({"ts": time.strftime("%Y-%m-%d %H:%M:%S"), "kind": cmd_name, "channel_id": str(ch_id), "channel_name": getattr(message.channel, "name", str(ch_id)), "target_id": str(target_id), "count": new_count, "text": (message.content or "")[:180]})
             self._pending_pc.pop(ch_id, None)
             ch_name = getattr(message.channel, "name", str(ch_id))
             await self.bot.log(
@@ -308,8 +322,10 @@ class Looper(BaseCog):
         id_match = re.search(r"\d+", cmd["cmd_arguments"] or "")
         if id_match and getattr(self, f"{cmd_name}_settings").count:
             target_id = id_match.group(0)
-            current_cnt = self._get_pc_count(target_ch_id, cmd_name, target_id)
-            cmd["cmd_arguments"] = f"{cmd['cmd_arguments']} x{current_cnt + 1}"
+            next_cnt = self._get_pc_count(int(target_ch_id), cmd_name, target_id) + 1
+            ch_k = str(int(target_ch_id)); ik = f"{cmd_name}:{target_id}"
+            self.pc_counts.setdefault(ch_k, {})[ik] = next_cnt; self._save_pc_counts()
+            cmd["cmd_arguments"] = f"{cmd['cmd_arguments']} x{next_cnt}"
             self._pending_pc[int(target_ch_id)] = (cmd_name, target_id, time.time())
 
         await self.bot.ch.put_queue(cmd)
@@ -413,79 +429,3 @@ class Looper(BaseCog):
 
 async def setup(bot):
     await bot.add_cog(Looper(bot))
-
-
-    # --- RIDOWO_PRAY_RETRY ---
-    @commands.Cog.listener()
-    async def on_message(self, message):
-        try:
-            # Kendi son pray/curse mesajimizi takip et
-            if message.author.id == self.bot.user.id:
-                txt = (message.content or "").strip().lower()
-                pfx = str(self.bot.settings_dict.prefix or "").lower()
-                for kind in ("pray", "curse"):
-                    if txt.startswith(f"{pfx}{kind}") or txt.startswith(f"owo {kind}"):
-                        self._last_pc_msg = (kind, message, time.monotonic())
-                        break
-                return
-
-            # Sadece OwO botunun basarisiz pray/curse yanitlarini yakala
-            if message.author.id != getattr(self.bot, "owo_bot_id", 408785106942164992):
-                return
-            last = getattr(self, "_last_pc_msg", None)
-            if not last:
-                return
-            kind, sent_msg, sent_ts = last
-            if (time.monotonic() - sent_ts) > 20 or message.channel.id != sent_msg.channel.id:
-                return
-
-            low = (message.content or "").lower()
-            is_fail = any(k in low for k in ("slow down", "please wait", "try again in", "you can pray again", "you can curse again", "must wait"))
-            if not is_fail:
-                return
-
-            # Sadece kendi hesabimiza yonelik yanitsa
-            uname = str(getattr(self.bot, "username", "")).lower()
-            if uname and (uname not in low) and (str(self.bot.user.id) not in low) and ("you" not in low):
-                return
-
-            self._last_pc_msg = None
-
-            # 1) Basarisiz mesaji sil
-            try:
-                await sent_msg.delete()
-                await self.bot.log(f"[{kind}] Basarisiz mesaj silindi.", "#f59e0b")
-            except Exception:
-                pass
-
-            # 2) Kalan sureyi hesapla
-            wait_s = 0
-            m_min = re.search(r"(\d+)\s*m(?:in(?:ute)?s?)?", low)
-            m_sec = re.search(r"(\d+)\s*s(?:ec(?:ond)?s?)?", low)
-            if m_min:
-                wait_s += int(m_min.group(1)) * 60
-            if m_sec:
-                wait_s += int(m_sec.group(1))
-            if wait_s <= 0:
-                wait_s = 15
-            retry_in = wait_s + random.uniform(4, 7)
-
-            # 3) Sayaci 1 geri al (bosa artmasin)
-            if getattr(self, f"{kind}_settings").count:
-                cur_next = next(self.__dict__[f"{kind}_counter"])
-                self.__dict__[f"{kind}_counter"] = itertools.count(start=max(1, cur_next - 1))
-
-            await self.bot.log(f"[{kind}] Cooldown algilandi — {retry_in:.1f} sn sonra tekrar denenecek.", "#fbbf24")
-            asyncio.create_task(self._retry_pray_curse(kind, retry_in))
-        except Exception:
-            pass
-
-    async def _retry_pray_curse(self, kind, delay_s):
-        await asyncio.sleep(delay_s)
-        try:
-            st = getattr(getattr(self.bot, "ch", None), "command_handler_status", None)
-            if st and (st.captcha or st.pray_sleep):
-                return
-            await self.send_pray_curse(kind)
-        except Exception:
-            pass

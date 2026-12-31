@@ -79,6 +79,7 @@ EVENTSEARCH_FILE = os.path.join("utils", "data", "eventsearch.json")
 NICKSEARCH_FILE = os.path.join("utils", "data", "nicksearch.json")
 RSEARCH_FILE = os.path.join("utils", "data", "rsearch.json")
 PRAYCOUNT_FILE = os.path.join("utils", "data", "pray_curse_counts.json")
+PRAYLOG_FILE = os.path.join("utils", "data", "pray_curse_log.json")
 
 EMOJI_RE = re.compile(
     r"(?:[\U0001F300-\U0001FAFF]|[\u2600-\u27BF]|[\u2300-\u23FF]"
@@ -621,6 +622,12 @@ def api_streak():
 
 
 # ---------- API: Pray/Curse ----------
+@app.route("/api/pray/history", methods=["GET"])
+@_login_required_api
+def api_pray_history():
+    it = _read_json(PRAYLOG_FILE, [])
+    return jsonify({"ok": True, "items": list(reversed(it[-500:])) if isinstance(it, list) else []})
+
 @app.route("/api/pray", methods=["POST"])
 @_login_required_api
 def api_pray():
@@ -646,6 +653,10 @@ def api_pray():
         _write_json(SETTINGS_FILE, cfg)
         _reload_settings_in_memory()
         return jsonify({"ok": True, "message": "Pray/Curse ayarları kaydedildi."})
+
+    if action == "clear_history":
+        _write_json(PRAYLOG_FILE, [])
+        return jsonify({"ok": True})
 
     if action == "toggle_count":
         cur = bool(cfg.get("commands", {}).get("pray", {}).get("count") or cfg.get("commands", {}).get("curse", {}).get("count"))
@@ -1415,3 +1426,26 @@ def api_bridge_session():
 @app.route("/install")
 def tampermonkey_page():
     return render_template("tampermonkey.html")
+
+
+@app.route("/channels")
+@_login_required_page
+def channels_page():
+    return render_template("channels.html", active="channels")
+
+@app.route("/api/channel_switcher", methods=["GET", "POST"])
+@_login_required_api
+def api_channel_switcher():
+    gp = os.path.join("config", "global_settings.json")
+    gc = _read_json(gp, {})
+    cs = gc.setdefault("channelSwitcher", {"enabled": False, "allUsers": {"channels": []}, "users": [], "interval": [20, 40]})
+    if request.method == "POST":
+        b = request.get_json(silent=True) or {}
+        cs["enabled"] = bool(b.get("enabled", cs.get("enabled", False)))
+        iv = b.get("interval")
+        if isinstance(iv, list) and len(iv) == 2:
+            a, c = max(1, int(iv[0])), max(1, int(iv[1])); cs["interval"] = [min(a, c), max(a, c)]
+        if "channels" in b:
+            cs.setdefault("allUsers", {})["channels"] = [int(x) for x in b["channels"] if str(x).strip().isdigit()]
+        _write_json(gp, gc); _reload_settings_in_memory()
+    return jsonify({"ok": True, "channelSwitcher": cs})

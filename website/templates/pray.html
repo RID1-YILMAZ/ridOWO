@@ -1,5 +1,6 @@
 {% extends "base.html" %}
-{% block title %}Pray / Curse — ridOWO{% endblock %}
+{% block title %}Pray / Curse — ridOWO<div class="card"><div class="row" style="justify-content:space-between;align-items:center;margin-bottom:8px;flex-wrap:wrap;gap:6px;"><h3 style="margin:0;">Başarılı Pray / Curse Geçmişi <span class="badge ok">Kalıcı</span></h3><div class="row" style="gap:6px;"><button class="btn sm secondary" onclick="loadH()">Yenile</button><button class="btn sm danger" onclick="clearH()">Temizle</button></div></div><div class="row" style="gap:6px;margin-bottom:8px;flex-wrap:wrap;"><input id="ph-q" placeholder="Ara..." oninput="rndH()" style="flex:2;min-width:140px;"><button class="btn sm" id="hf-all" onclick="setHF('all')">Tümü</button><button class="btn sm secondary" id="hf-pray" onclick="setHF('pray')">Pray</button><button class="btn sm secondary" id="hf-curse" onclick="setHF('curse')">Curse</button></div><div id="ph-list" style="background:var(--bg,#0d0608);border:1px solid var(--border,#3a1922);border-radius:10px;padding:10px;max-height:340px;overflow-y:auto;font:12px/1.6 ui-monospace,monospace;"></div></div>
+{% endblock %}
 {% block content %}
 <h1 class="page-title">Pray / Curse & Sayaç</h1>
 <p class="page-sub">Hedef kullanıcı, özel kanal ve düzenlenebilir sayaçlar.</p>
@@ -115,6 +116,6 @@ async function resetCounts() {
   showToast("Sayaçlar sıfırlandı");
   load();
 }
-load();
+let phI=[],phF="all";const escH=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));function setHF(f){phF=f;["all","pray","curse"].forEach(k=>{const e=document.getElementById("hf-"+k);if(e)e.className="btn sm"+(k===f?"":" secondary");});rndH();}function rndH(){const q=(document.getElementById("ph-q").value||"").toLowerCase();const l=phI.filter(x=>(phF==="all"||x.kind===phF)&&(!q||`${x.channel_name} ${x.channel_id} ${x.target_id} ${x.text}`.toLowerCase().includes(q)));document.getElementById("ph-list").innerHTML=l.length?l.map(x=>`<div style="padding:3px 0;border-bottom:1px solid rgba(255,255,255,.05);"><span style="opacity:.6">[${escH(x.ts)}]</span> <b style="color:${x.kind==="pray"?"#4ade80":"#c084fc"}">[${escH((x.kind||"").toUpperCase())} x${escH(x.count)}]</b> #${escH(x.channel_name||x.channel_id)} (${escH(x.target_id)}) ${x.text?"— "+escH(x.text):""}</div>`).join(""):'<span class="stat-label">Henüz başarılı pray/curse kaydı yok.</span>';}async function loadH(){try{const r=await api("/api/pray/history");phI=r.items||[];rndH();}catch(e){}}async function clearH(){if(!confirm("Kalıcı geçmiş temizlensin mi?"))return;await api("/api/pray",{method:"POST",body:JSON.stringify({action:"clear_history"})});loadH();}loadH();setInterval(loadH,6000);load();
 </script>
 {% endblock %}
