@@ -165,29 +165,23 @@ Connect an already logged-in `discord.com` browser tab directly to your `ridOWO`
 - **Firefox (Android):** Menu → **Extensions** → add **Tampermonkey**.
 - **Chrome / Edge (PC):** Install **Tampermonkey** from the extension store. *(On Chrome/Edge, open `Extensions → Tampermonkey → Details` and enable **Allow User Scripts**.)*
 
-### 3. Install the script in one tap
-1. Open your `ridOWO` web panel and go to **Account** (`/account`).
-2. In the **Tampermonkey (Browser Bridge)** card, click **⬇️ Install Script**.
-3. When Tampermonkey opens, click **Install**.
-4. Click **📋 Copy Key** on the same card to copy your **Bridge Key**.
+### 3. Install the script
+- **Without a token (via `/login`):** Tap **🧩 Install Tampermonkey Script** right on the login page and confirm **Install**.
+- **From the panel (pre-filled):** Open **Account** (`/account`) and tap **⬇️ Install Script** (`/bridge/install.user.js`); your panel URL, **Bridge Key**, and language are pre-filled—just confirm **Install**.
 
-### 4. Connect Discord
-1. Open `https://discord.com/app` in the same browser and sign in.
-2. Click **⚙️** inside the **ridOWO Bridge** widget at the bottom-right.
-3. Paste your panel URL *(same device: `http://127.0.0.1:1200`, remote: your relay panel URL)*.
-4. Paste your **Bridge Key** and save.
-5. Within a few seconds the status will switch to **🟢 Panel Bağlı**.
-
-### 5. Keep mobile tabs awake
-- Toggle **🔇 Wake** → **🔊 Aktif** inside the widget *(plays silent audio to reduce browser throttling)*.
-- Set your browser's Android battery usage to **Unrestricted**.
+### 4. Connect & use
+1. Open `https://discord.com/app` in the same browser.
+2. If needed, open **ridOWO Bridge → ⚙️ Setup** at the bottom-right to enter your panel URL and **Bridge Key**.
+3. Use the **TR / EN** toggle on the widget to switch UI, status, and error messages between Turkish and English.
+4. Any browser with a configured Bridge Key gets a **🟢 Enter Panel via Tampermonkey** button on `/login`; other devices keep using the standard username/password form.
+5. On mobile, toggle **🔇 Wake → 🔊 Active** *(silent audio keep-alive)* and set browser battery usage to **Unrestricted**.
 
 | Issue | Fix |
 | :--- | :--- |
-| `Bridge Key girilmedi` | Copy the key from **Account** and paste it in **⚙️** |
-| `Bağlantı yok` | Make sure the panel is running (`bash start.sh`) and remove any trailing `/` from the URL |
+| `Bridge Key missing` | Copy the key from **Account** and paste it in **⚙️ Setup** |
+| `Disconnected` | Make sure the panel is running (`bash start.sh`) and remove any trailing `/` from the URL |
 | Widget not visible | Check that **ridOWO Browser Bridge** is enabled in Tampermonkey and refresh the tab |
-| Stops in background (mobile) | Enable **🔊 Aktif** (Wake) and set browser battery usage to **Unrestricted** |
+| Stops in background (mobile) | Enable **🔊 Active** (Wake) and set browser battery usage to **Unrestricted** |
 
 ## 💬 Commands
 

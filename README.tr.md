@@ -165,22 +165,16 @@ Cihazın dışarıya WebSocket ile bağlanır, bu yüzden port açman gerekmez. 
 - **Firefox (Android):** Menü → **Eklentiler** → **Tampermonkey** seçip ekle.
 - **Chrome / Edge (PC):** Web mağazasından **Tampermonkey** yükle. *(Chrome/Edge'de `Eklentiler → Tampermonkey → Ayrıntılar` içinden **Kullanıcı komut dosyalarına izin ver / Allow User Scripts** ayarını aç.)*
 
-### 3. Scripti tek tıkla ekle
-1. `ridOWO` web panelini aç ve **Hesap** (`/account`) sayfasına gir.
-2. **Tampermonkey (Tarayıcı Köprüsü)** kartındaki **⬇️ Script İndir / Kur** butonuna bas.
-3. Tampermonkey sekmesi açılınca **Yükle / Install** butonuna dokun.
-4. Aynı karttaki **📋 Key Kopyala** butonuna basarak **Bridge Key**'i kopyala.
+### 3. Scripti kur
+- **Token olmadan (`/login` üzerinden):** Giriş ekranındaki **🧩 Tampermonkey Scriptini Kur** butonuna basıp **Yükle** de.
+- **Panelden (otomatik doldurulmuş):** **Hesap** (`/account`) sayfasındaki **⬇️ Script İndir / Kur** (`/bridge/install.user.js`) butonuna bas; panel URL'si, **Bridge Key** ve aktif dil scriptin içine hazır gelir, sadece **Yükle** demen yeterli.
 
-### 4. Discord ile bağla
-1. Aynı tarayıcıda `https://discord.com/app` adresini aç ve giriş yap.
-2. Sağ alttaki **ridOWO Bridge** kutusunda **⚙️ Ayar** butonuna bas.
-3. İlk kutuya panel adresini yaz *(aynı cihazda: `http://127.0.0.1:1200`, uzaktan: kendi relay panel adresin)*.
-4. İkinci kutuya kopyaladığın **Bridge Key**'i yapıştır ve kaydet.
-5. Birkaç saniye içinde durum **🟢 Panel Bağlı** olur.
-
-### 5. Mobilde kapanmaması için ipucu
-- Sağ alttaki **ridOWO Bridge** kutusunda **🔇 Wake** butonuna basıp **🔊 Aktif** yap *(duyulmaz ses çalarak sekmenin uyumasını azaltır)*.
-- Android ayarlarından tarayıcının pil kullanımını **Kısıtsız** yap.
+### 4. Bağlan & kullan
+1. Aynı tarayıcıda `https://discord.com/app` adresini aç.
+2. Gerekirse sağ alttaki **ridOWO Bridge → ⚙️ Ayar** ile panel URL'si ve **Bridge Key**'i gir.
+3. Sağ üstteki **TR / EN** butonuyla widget dilini *(tüm durum ve hata mesajları dahil)* değiştirebilirsin.
+4. Bridge Key tanımlı tarayıcıda `/login` ekranında **🟢 Tampermonkey ile Panele Gir** butonu çıkar; diğer cihazlar klasik kullanıcı adı/şifre girişini kullanmaya devam eder.
+5. Mobilde arka planda uyumayı azaltmak için **🔇 Wake → 🔊 Aktif** *(duyulmaz sesli wakelock)* aç ve tarayıcı pil ayarını **Kısıtsız** yap.
 
 | Sorun | Çözüm |
 | :--- | :--- |
