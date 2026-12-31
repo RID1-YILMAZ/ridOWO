@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         ridOWO Browser Bridge
 // @namespace    https://github.com/RID1-YILMAZ/ridOWO
-// @version      1.0.0
-// @description  ridOWO web paneli ile tarayıcı (PC / Lemur Browser / Firefox) arasında açık kaynaklı köprü + sesli wakelock.
+// @version      1.1.0
+// @description  ridOWO web panel bridge (TR/EN) with silent audio wake-lock for PC, Lemur Browser & Firefox.
 // @author       ridOWO
 // @match        https://discord.com/*
 // @match        https://ptb.discord.com/*
@@ -22,15 +22,76 @@
   "use strict";
 
   const DEFAULT_PANEL = "http://127.0.0.1:1200";
-  let panelUrl = GM_getValue("ridowo_panel_url", DEFAULT_PANEL).replace(/\/+$/, "");
-  let bridgeKey = GM_getValue("ridowo_bridge_key", "");
+  const DEFAULT_KEY = "";
+  const DEFAULT_LANG = "tr";
+
+  const I18N = {
+    tr: {
+      connecting: "Bağlanıyor...",
+      connected: "Panel Bağlı",
+      sleeping: "Duraklatıldı (Sleep)",
+      no_key: "Bridge Key girilmedi",
+      no_url: "Panel URL yok",
+      conn_err: "Bağlantı yok",
+      timeout: "Zaman aşımı",
+      bad_json: "JSON okunamadı",
+      cfg: "⚙️ Ayar",
+      wake_off: "🔇 Wake",
+      wake_on: "🔊 Aktif",
+      panel: "Panel",
+      prompt_url: "ridOWO Web Panel URL (ör: http://127.0.0.1:1200):",
+      prompt_key: "Bridge Key (Panel → Hesap sayfasından al):",
+      menu_cfg: "ridOWO Ayarları (URL / Key)",
+      menu_open: "ridOWO Paneli Aç",
+      menu_lang: "Dil Değiştir (TR/EN)",
+      log_connected: "Tampermonkey köprüsü bağlandı",
+    },
+    en: {
+      connecting: "Connecting...",
+      connected: "Panel Connected",
+      sleeping: "Paused (Sleep)",
+      no_key: "Bridge Key missing",
+      no_url: "Missing Panel URL",
+      conn_err: "Disconnected",
+      timeout: "Request timeout",
+      bad_json: "Invalid JSON response",
+      cfg: "⚙️ Setup",
+      wake_off: "🔇 Wake",
+      wake_on: "🔊 Active",
+      panel: "Panel",
+      prompt_url: "ridOWO Web Panel URL (e.g. http://127.0.0.1:1200):",
+      prompt_key: "Bridge Key (from Panel → Account):",
+      menu_cfg: "ridOWO Settings (URL / Key)",
+      menu_open: "Open ridOWO Panel",
+      menu_lang: "Switch Language (TR/EN)",
+      log_connected: "Tampermonkey bridge connected",
+    },
+  };
+
+  let lang = GM_getValue("ridowo_lang", DEFAULT_LANG || "tr");
+  if (!I18N[lang]) lang = "tr";
+  const tr = (k) => (I18N[lang] && I18N[lang][k]) || I18N.en[k] || k;
+
+  let panelUrl = String(GM_getValue("ridowo_panel_url", DEFAULT_PANEL) || DEFAULT_PANEL).replace(/\/+$/, "");
+  let bridgeKey = String(GM_getValue("ridowo_bridge_key", DEFAULT_KEY) || DEFAULT_KEY);
+  if (DEFAULT_KEY && !GM_getValue("ridowo_bridge_key", "")) GM_setValue("ridowo_bridge_key", DEFAULT_KEY);
+  if (DEFAULT_PANEL && !GM_getValue("ridowo_panel_url", "")) GM_setValue("ridowo_panel_url", DEFAULT_PANEL);
+
   let wakelockOn = GM_getValue("ridowo_wakelock", false);
   let audioCtx = null, oscNode = null, gainNode = null;
   let lastState = { online: false, sleep: false, pray_sleep: false, captcha: false };
   let minimized = GM_getValue("ridowo_min", false);
+  let statusKey = bridgeKey ? "connecting" : "no_key";
+  let statusExtra = "";
+
+  function toggleLang() {
+    lang = lang === "tr" ? "en" : "tr";
+    GM_setValue("ridowo_lang", lang);
+    render();
+  }
 
   function gmReq(method, path, data, cb) {
-    if (!panelUrl) return cb && cb(new Error("Panel URL yok"));
+    if (!panelUrl) return cb && cb(new Error(tr("no_url")));
     GM_xmlhttpRequest({
       method,
       url: panelUrl + path,
@@ -43,13 +104,17 @@
       onload(res) {
         try {
           const json = JSON.parse(res.responseText || "{}");
-          cb && cb(res.status >= 200 && res.status < 300 ? null : new Error(json.error || ("HTTP " + res.status)), json);
+          if (res.status >= 200 && res.status < 300) {
+            cb && cb(null, json);
+          } else {
+            cb && cb(new Error(json.error || ("HTTP " + res.status)), json);
+          }
         } catch (e) {
-          cb && cb(new Error("JSON parse hatasi"));
+          cb && cb(new Error(tr("bad_json")));
         }
       },
-      onerror() { cb && cb(new Error("Baglanti hatasi")); },
-      ontimeout() { cb && cb(new Error("Zaman asimi")); },
+      onerror() { cb && cb(new Error(tr("conn_err"))); },
+      ontimeout() { cb && cb(new Error(tr("timeout"))); },
     });
   }
 
@@ -63,7 +128,7 @@
           audioCtx = new AC();
           oscNode = audioCtx.createOscillator();
           gainNode = audioCtx.createGain();
-          gainNode.gain.value = 0.0001; // duyulmaz seviye
+          gainNode.gain.value = 0.0001;
           oscNode.frequency.value = 20;
           oscNode.connect(gainNode);
           gainNode.connect(audioCtx.destination);
@@ -73,8 +138,8 @@
         if (navigator.wakeLock && navigator.wakeLock.request) {
           navigator.wakeLock.request("screen").catch(() => {});
         }
-      } else {
-        if (audioCtx && audioCtx.state === "running") audioCtx.suspend();
+      } else if (audioCtx && audioCtx.state === "running") {
+        audioCtx.suspend();
       }
     } catch (e) {}
     render();
@@ -91,69 +156,78 @@
   }
 
   function sendHeartbeat(extraLog) {
-    if (!bridgeKey) { render("Bridge Key girilmedi"); return; }
-    const cap = detectCaptchaInDOM();
+    if (!bridgeKey) {
+      statusKey = "no_key"; statusExtra = ""; render(); return;
+    }
     gmReq("POST", "/api/bridge/heartbeat", {
       channel_id: getCurrentChannelId(),
       url: location.pathname,
-      captcha: cap,
+      captcha: detectCaptchaInDOM(),
       log: extraLog || "",
       source: "tampermonkey",
+      lang,
     }, (err, res) => {
       if (err) {
         lastState.online = false;
-        render("Bağlantı yok: " + err.message);
+        statusKey = "conn_err";
+        statusExtra = err.message && err.message !== tr("conn_err") ? ": " + err.message : "";
       } else {
         lastState = Object.assign({ online: true }, res.state || {});
-        render(lastState.sleep ? "Duraklatıldı (Sleep)" : "Panel Bağlı");
+        statusKey = lastState.sleep ? "sleeping" : "connected";
+        statusExtra = "";
       }
+      render();
     });
   }
 
   function promptConfig() {
-    const u = prompt("ridOWO Web Panel URL (ör: http://127.0.0.1:1200):", panelUrl);
+    const u = prompt(tr("prompt_url"), panelUrl);
     if (u !== null && u.trim()) {
       panelUrl = u.trim().replace(/\/+$/, "");
       GM_setValue("ridowo_panel_url", panelUrl);
     }
-    const k = prompt("Bridge Key (Panel → Hesap sayfasından al):", bridgeKey);
+    const k = prompt(tr("prompt_key"), bridgeKey);
     if (k !== null) {
       bridgeKey = k.trim();
       GM_setValue("ridowo_bridge_key", bridgeKey);
     }
-    sendHeartbeat("Tampermonkey köprüsü bağlandı");
+    sendHeartbeat(tr("log_connected"));
   }
 
-  GM_registerMenuCommand("ridOWO Ayarları (URL / Key)", promptConfig);
-  GM_registerMenuCommand("ridOWO Paneli Aç", () => window.open(panelUrl, "_blank"));
+  GM_registerMenuCommand(tr("menu_cfg"), promptConfig);
+  GM_registerMenuCommand(tr("menu_lang"), toggleLang);
+  GM_registerMenuCommand(tr("menu_open"), () => window.open(panelUrl, "_blank"));
 
   const box = document.createElement("div");
   box.id = "ridowo-bridge-widget";
-  box.style.cssText = "position:fixed;right:12px;bottom:14px;z-index:99999;font-family:system-ui,sans-serif;font-size:12px;color:#fef2f2;background:#1a0d11ee;border:1px solid #ef444466;border-radius:12px;padding:10px 12px;min-width:190px;box-shadow:0 8px 24px rgba(0,0,0,.45);backdrop-filter:blur(6px);";
+  box.style.cssText = "position:fixed;right:12px;bottom:14px;z-index:99999;font-family:system-ui,sans-serif;font-size:12px;color:#fef2f2;background:#1a0d11ee;border:1px solid #ef444466;border-radius:12px;padding:10px 12px;min-width:205px;box-shadow:0 8px 24px rgba(0,0,0,.45);backdrop-filter:blur(6px);";
   document.body.appendChild(box);
 
-  let statusText = bridgeKey ? "Bağlanıyor..." : "Bridge Key gerekli";
-  function render(st) {
-    if (typeof st === "string") statusText = st;
+  function render() {
     if (minimized) {
       box.style.minWidth = "auto";
       box.innerHTML = `<button id="rw-exp" style="background:none;border:none;color:#fca5a5;cursor:pointer;font-weight:700;padding:2px 4px;">🤖 ${lastState.online ? "🟢" : "🔴"}</button>`;
       box.querySelector("#rw-exp").onclick = () => { minimized = false; GM_setValue("ridowo_min", false); render(); };
       return;
     }
-    box.style.minWidth = "190px";
+    box.style.minWidth = "205px";
+    const statusText = tr(statusKey) + statusExtra;
     box.innerHTML = `
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;gap:8px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;gap:6px;">
         <b style="color:#ef4444;">ridOWO Bridge</b>
-        <button id="rw-min" style="background:none;border:none;color:#fca5a5;cursor:pointer;font-size:14px;">—</button>
+        <div style="display:flex;align-items:center;gap:4px;">
+          <button id="rw-lang" style="background:#ffffff14;border:1px solid #ffffff33;color:#fff;border-radius:6px;padding:2px 6px;cursor:pointer;font-size:10px;font-weight:700;">${lang.toUpperCase()}</button>
+          <button id="rw-min" style="background:none;border:none;color:#fca5a5;cursor:pointer;font-size:14px;">—</button>
+        </div>
       </div>
       <div style="font-size:11px;opacity:.9;margin-bottom:8px;">${lastState.online ? "🟢" : "🔴"} ${statusText}</div>
       <div style="display:flex;gap:6px;flex-wrap:wrap;">
-        <button id="rw-cfg" style="flex:1;background:#ef444422;border:1px solid #ef444455;color:#fff;border-radius:8px;padding:5px 7px;cursor:pointer;font-size:11px;">⚙️ Ayar</button>
-        <button id="rw-wl" style="flex:1;background:${wakelockOn ? "#10b98133" : "#ffffff14"};border:1px solid ${wakelockOn ? "#10b981" : "#ffffff33"};color:#fff;border-radius:8px;padding:5px 7px;cursor:pointer;font-size:11px;">${wakelockOn ? "🔊 Aktif" : "🔇 Wake"}</button>
-        <a href="${panelUrl}" target="_blank" rel="noopener" style="flex:1;text-align:center;text-decoration:none;background:#ef4444;color:#fff;border-radius:8px;padding:5px 7px;font-size:11px;font-weight:600;">Panel</a>
+        <button id="rw-cfg" style="flex:1;background:#ef444422;border:1px solid #ef444455;color:#fff;border-radius:8px;padding:5px 7px;cursor:pointer;font-size:11px;">${tr("cfg")}</button>
+        <button id="rw-wl" style="flex:1;background:${wakelockOn ? "#10b98133" : "#ffffff14"};border:1px solid ${wakelockOn ? "#10b981" : "#ffffff33"};color:#fff;border-radius:8px;padding:5px 7px;cursor:pointer;font-size:11px;">${wakelockOn ? tr("wake_on") : tr("wake_off")}</button>
+        <a href="${panelUrl}" target="_blank" rel="noopener" style="flex:1;text-align:center;text-decoration:none;background:#ef4444;color:#fff;border-radius:8px;padding:5px 7px;font-size:11px;font-weight:600;">${tr("panel")}</a>
       </div>`;
     box.querySelector("#rw-min").onclick = () => { minimized = true; GM_setValue("ridowo_min", true); render(); };
+    box.querySelector("#rw-lang").onclick = toggleLang;
     box.querySelector("#rw-cfg").onclick = promptConfig;
     box.querySelector("#rw-wl").onclick = () => toggleAudioWakeLock();
   }

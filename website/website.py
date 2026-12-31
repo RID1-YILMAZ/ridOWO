@@ -1375,3 +1375,20 @@ def api_bridge_heartbeat():
             "language": get_language(),
         }
     })
+
+
+# --- RIDOWO_BRIDGE_DYNAMIC_INSTALLER ---
+@app.route("/bridge/install.user.js")
+@_login_required_page
+def bridge_install_script():
+    key = _load_or_create_bridge_key()
+    base = (request.host_url or "http://127.0.0.1:1200").rstrip("/")
+    lang = get_language() if get_language() in ("tr", "en") else "tr"
+    js_path = Path("website/static/ridowo_bridge.user.js")
+    if not js_path.is_file():
+        return Response("// ridowo_bridge.user.js not found", status=404, mimetype="application/javascript")
+    code = js_path.read_text(encoding="utf-8")
+    code = code.replace('const DEFAULT_PANEL = "http://127.0.0.1:1200";', f'const DEFAULT_PANEL = {json.dumps(base)};', 1)
+    code = code.replace('const DEFAULT_KEY = "";', f'const DEFAULT_KEY = {json.dumps(key)};', 1)
+    code = code.replace('const DEFAULT_LANG = "tr";', f'const DEFAULT_LANG = {json.dumps(lang)};', 1)
+    return Response(code, mimetype="application/javascript; charset=utf-8")
