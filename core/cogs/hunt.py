@@ -1,3 +1,4 @@
+from utils.i18n import t
 # This file is part of owo-dusk.
 #
 # Copyright (c) 2024-present EchoQuill
@@ -243,11 +244,11 @@ class Hunt(BaseCog):
         sleep_obj = self.bot.settings_dict.sleep
         if sleep_obj.enabled and sleep_obj.should_sleep():
             sleep_time = sleep_obj.get_sleep_time()
-            await self.bot.log(f"{sleep_time} saniye uyunuyor", "#87af87")
+            await self.bot.log(t("modules.hunt_sleep_start", s=sleep_time), "#87af87")
             await self.bot.ch.set_stat(False)
             await asyncio.sleep(sleep_time)
             await self.bot.ch.set_stat(True)
-            await self.bot.log("Uyku süresi bitti!", "#87af87")
+            await self.bot.log(t("modules.hunt_sleep_end"), "#87af87")
 
         # Sonraki üçlüye geçmeden önce cooldown bekle
         cd_candidates = [self.settings.get_cd()]
@@ -383,7 +384,7 @@ class Hunt(BaseCog):
                             message_line=msg_line[:300],
                         )
                     await self.bot.log(
-                        f"[hunt] {pet_types} pet algılandı: {unknown_str}",
+                        t("modules.hunt_pet", types=pet_types, pets=unknown_str),
                         "#FFD43B",
                     )
 

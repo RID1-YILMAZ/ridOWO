@@ -1,3 +1,4 @@
+from utils.i18n import t
 # This file is part of owo-dusk.
 #
 # Copyright (c) 2024-present EchoQuill
@@ -159,11 +160,11 @@ class Gems(BaseCog):
             if not full:
                 self.already_checked = True
             else:
-                await self.bot.log("Warn: No gems to use.", "#924444")
+                await self.bot.log(t("modules.gems_none"), "#924444")
                 self.bot.stats.no_gem = True
                 if not self.bot.hunt_disabled and self.settings.disableHuntIfNoGems:
                     await self.bot.log(
-                        "Disabling hunt since there is no gems to be used.", "#C51818"
+                        t("modules.gems_disable_hunt"), "#C51818"
                     )
                     """
                     Currently no_gems status isn't being reset after being set
@@ -361,7 +362,7 @@ class Gems(BaseCog):
         elif "you already have an active Special gem" in message.content:
             if self.is_special_gem_failure():
                 await self.bot.log(
-                    "Warn: Special Gem being disabled, seems like the event ended",
+                    t("modules.gems_special_off"),
                     "#924444",
                 )
                 self.bot.ongoing_owobot_event = False

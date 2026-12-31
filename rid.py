@@ -28,6 +28,7 @@ import utils.system as syst
 from core.bot_runner import fetch_json, run_bots
 from utils.captcha_solver.yescaptcha import captchaClient
 from utils.constants import owo_dusk_api, owo_panel, version
+from utils.i18n import t
 from utils.database import create_database
 from utils.errors import suppress_and_log, suppress_and_log_block
 from utils.loader import (
@@ -53,7 +54,7 @@ def setup_and_start_services():
 
     if not misc_dict["console"]["compactMode"]:
         syst.system.console.print(owo_panel)
-        syst.system.console.rule(f"[bold blue1]version - {version}", style="navy_blue")
+        syst.system.console.rule(f"[bold red]{t('errors.version_label', ver=version)}", style="red")
 
     # Sets up CTRL+C detection
     signal.signal(signal.SIGINT, handle_sigint)
@@ -83,7 +84,7 @@ def setup_and_start_services():
         # get ip
         ip = syst.system.get_local_ip()
         syst.system.print_box(
-            f"Website Dashboard: http://{ip}:{global_settings_dict.website.port}".center(
+            t("startup.dashboard_label", ip=ip, port=global_settings_dict.website.port).center(
                 syst.system.console_width - 2
             ),
             "red",
@@ -92,6 +93,8 @@ def setup_and_start_services():
 
 @suppress_and_log("Version Check")
 def notify_version_changes():
+    if not owo_dusk_api:
+        return
     # Detect updates and notify
     version_json = fetch_json(f"{owo_dusk_api}/version.json", "version info")
     if syst.system.compare_versions(version, version_json["version"]):
@@ -119,12 +122,13 @@ def ask_to_star_repo():
     )
 
     if global_settings_dict.webhook.enabled:
+        from utils.i18n import t as _t_wh
         webhook = SyncWebhook.from_url(global_settings_dict.webhook.webhookUrl)
 
         color = discord.Color(0xC48DC3)
         emb = discord.Embed(
-            title="Star the github repo!",
-            description="Starring the GitHub repo motivates us to keep adding new and better features! It takes less than 5 minutes to do that, so do star the GitHub repo at https://github.com/RID1-YILMAZ/ridOWO.",
+            title=_t_wh("webhook.startup_title"),
+            description=_t_wh("webhook.startup_desc"),
             color=color,
         )
         emb.set_thumbnail(
@@ -209,8 +213,8 @@ def load_tokens_and_channels(channel_override=None):
 
 def start_owodusk():
     syst.notification.notify(
-        "ridOWO başlatılıyor...",
-        "ridOWO Başlatıldı",
+        t("startup.starting_body"),
+        t("startup.starting_title"),
     )
     # Start up tasks and services
     setup_and_start_services()
@@ -235,7 +239,7 @@ def start_owodusk():
             "bold red",
         )
 
-    if misc_dict["news"]:
+    if misc_dict["news"] and owo_dusk_api:
         with suppress_and_log_block("Fetch News"):
             news_json = fetch_json(f"{owo_dusk_api}/news.json", "news")
             if news_json.get("available"):

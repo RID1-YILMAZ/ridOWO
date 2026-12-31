@@ -1,32 +1,50 @@
 <!doctype html>
-<html lang="tr">
+<html lang="{{ current_lang }}" data-theme="crimson" data-mode="dark">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block title %}OwO-Dusk Panel{% endblock %}</title>
+  <meta name="theme-color" content="#ef4444">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <link rel="manifest" href="{{ url_for('static', filename='manifest.json') }}">
+  <title>{% block title %}ridOWO{% endblock %}</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style_v2.css') }}">
 </head>
 <body>
   <header class="topbar">
-    <div class="brand">🤖 OwO-Dusk <span>Panel</span></div>
-    <div class="row">
+    <div class="brand">🤖 rid<span>OWO</span></div>
+    <div class="topbar-right">
+      <button type="button" id="side-log-toggle" class="btn sm secondary side-toggle-btn" onclick="toggleSideLogs()">📜 Logs ▸</button>
+      <select id="lang-switcher" class="bot-select" onchange="switchLanguage(this.value)" title="{{ t('web.language_label') }}">
+        {% for l in languages %}<option value="{{ l.code }}" {{ 'selected' if l.code == current_lang else '' }}>{{ l.code.upper() }}</option>{% endfor %}
+      </select>
+      <select id="bot-switcher" class="bot-select" onchange="switchBotAccount(this.value)" title="{{ t('web.active_bot_title') }}" style="display:none;"></select>
       <span class="user-chip">@{{ current_user }}</span>
-      <a class="btn sm secondary" href="/logout">Çıkış</a>
+      <a class="btn sm secondary" href="/logout">{{ t('web.logout') }}</a>
     </div>
   </header>
 
   <nav class="bottom-nav">
-    <a href="/" class="{{ 'active' if active == 'dashboard' else '' }}">🏠<span>Kontrol</span></a>
-    <a href="/alerts" class="{{ 'active' if active == 'alerts' else '' }}">🔔<span>Uyarılar</span></a>
-    <a href="/pray" class="{{ 'active' if active == 'pray' else '' }}">🙏<span>Pray</span></a>
-    <a href="/config" class="{{ 'active' if active == 'config' else '' }}">⚙️<span>Config</span></a>
-    <a href="/logs" class="{{ 'active' if active == 'logs' else '' }}">📜<span>Loglar</span></a>
-    <a href="/account" class="{{ 'active' if active == 'account' else '' }}">👤<span>Hesap</span></a>
+    <a href="/" class="{{ 'active' if active == 'dashboard' else '' }}">🏠<span>{{ t('web.nav_control') }}</span></a>
+    <a href="/alerts" class="{{ 'active' if active == 'alerts' else '' }}">🔔<span>{{ t('web.nav_alerts') }}</span></a>
+    <a href="/pray" class="{{ 'active' if active == 'pray' else '' }}">🙏<span>{{ t('web.nav_pray') }}</span></a>
+    <a href="/config" class="{{ 'active' if active == 'config' else '' }}">⚙️<span>{{ t('web.nav_config') }}</span></a>
+    <a href="/logs" class="{{ 'active' if active == 'logs' else '' }}">📜<span>{{ t('web.nav_logs') }}</span></a>
+    <a href="/account" class="{{ 'active' if active == 'account' else '' }}">👤<span>{{ t('web.nav_account') }}</span></a>
   </nav>
 
-  <main class="layout">
-    {% block content %}{% endblock %}
-  </main>
+  <div class="shell">
+    <main class="layout">
+      {% block content %}{% endblock %}
+    </main>
+    <aside class="side-logs">
+      <div class="row" style="justify-content:space-between; align-items:center;">
+        <b style="font-size:13px;">📜 {{ t('web.nav_logs') }}</b>
+        <a class="btn sm secondary" href="/logs">{{ t('web.logs_f_all') }}</a>
+      </div>
+      <div class="side-logs-body" id="side-logs-body">—</div>
+    </aside>
+  </div>
 
   <div id="toast" class="toast"></div>
   <script src="{{ url_for('static', filename='app.js') }}"></script>

@@ -1,0 +1,137 @@
+{
+    "language": "en",
+    "typingIndicator": true,
+    "silentMessages": false,
+    "offlineStatus": false,
+    "ocrApi": "helloworld",
+    "website": {
+        "enabled": true,
+        "port": 1200,
+        "refreshInterval": 15,
+        "password": "CHANGE_ME",
+        "enableHost": false,
+        "enableTunnel": true
+    },
+    "database": {
+        "logStatistics": true
+    },
+    "account": {
+        "startupDelay": [
+            1.5,
+            10.6
+        ],
+        "commandsStartDelay": [
+            0.1,
+            0.2
+        ],
+        "commandsHandlerStartDelay": [
+            2.3,
+            4.6
+        ]
+    },
+    "textCommands": {
+        "prefix": ".",
+        "commandToStopUser": "stop",
+        "commandToStartUser": "start",
+        "commandToRestartAfterCaptcha": "restart_captcha",
+        "commandToSleep": "sleep",
+        "CommandToSwitchChannel": "switch_channel",
+        "defaultSleepDuration": 600,
+        "allowedUsers": []
+    },
+    "webhook": {
+        "enabled": true,
+        "logCommandSend": true,
+        "webhookUrl": "",
+        "webhookCaptchaUrl": null,
+        "webhookUserIdToPingOnCaptcha": "",
+        "animalLog": {
+            "enabled": true,
+            "rank": {
+                "common": false,
+                "uncommon": false,
+                "rare": false,
+                "epic": false,
+                "mythical": true,
+                "gem": true,
+                "legendary": true,
+                "fabled": true,
+                "hidden": true,
+                "distorted": true
+            }
+        },
+        "others": {
+            "logLootbox": true,
+            "logCrate": true,
+            "logChannelSwitch": true
+        }
+    },
+    "console": {
+        "runConsoleCommandOnCaptcha": true,
+        "commandToRunOnCaptcha": "command to run goes here",
+        "runConsoleCommandOnBan": false,
+        "commandToRunOnBan": "command to run goes here"
+    },
+    "captcha": {
+        "openCaptchaWebsite": true,
+        "notifications": {
+            "enabled": true,
+            "captchaContent": "Captcha Algılandı: {username} ({channelname}), tür: {captchatype}",
+            "bannedContent": "{username} OwO'dan banlandı!",
+            "reccur": {
+                "enabled": true,
+                "timesToReccur": 3
+            }
+        },
+        "playAudio": {
+            "enabled": true,
+            "path": "Beep.mp3"
+        },
+        "toastOrPopup": {
+            "enabled": true,
+            "captchaContent": "Captcha Algılandı! {username}",
+            "bannedContent": "{username} OwO'dan banlandı!",
+            "termuxToast": {
+                "backgroundColour": "black",
+                "textColour": "red",
+                "position": "middle"
+            }
+        },
+        "termux": {
+            "vibrate": {
+                "enabled": true,
+                "time": 5
+            },
+            "textToSpeech": {
+                "enabled": false,
+                "captchaContent": "Captcha algılandı! Lütfen kontrol et.",
+                "bannedContent": "OwO hesabın banlandı!"
+            }
+        },
+        "stopCodeIfFailedToSolve": true
+    },
+    "batteryCheck": {
+        "enabled": false,
+        "minPercentage": 15,
+        "refreshInterval": 120
+    },
+    "channelSwitcher": {
+        "enabled": false,
+        "allUsers": {
+            "channels": [
+                1,
+                2,
+                3
+            ]
+        },
+        "users": [],
+        "interval": [
+            20,
+            40
+        ],
+        "delayBeforeSwitch": [
+            2,
+            4
+        ]
+    }
+}

@@ -1,3 +1,10 @@
+import shutil as _shutil
+from pathlib import Path as _Path
+for _name in ("global_settings.json", "settings.json"):
+    _dst = _Path("config") / _name
+    _src = _Path("config") / _name.replace(".json", ".example.json")
+    if not _dst.exists() and _src.exists():
+        _shutil.copy2(_src, _dst)
 # This file is part of ridOWO.
 #
 # Copyright (c) 2024-present EchoQuill
@@ -16,6 +23,27 @@ import tomllib
 
 import utils.system as syst
 from utils.colors import COLORS
+from utils.i18n import list_languages, set_language, t
+
+def _select_language():
+    langs = list_languages()
+    if not langs:
+        return "en"
+    print(f"{COLORS.BOLD_RED}Select language / Dil seçin:{COLORS.RESET}")
+    for idx, item in enumerate(langs, 1):
+        default_mark = " (default)" if item["code"] == "en" else ""
+        print(f"{idx}) {item['native_name']} [{item['code'].upper()}]{default_mark}")
+    while True:
+        raw = input(": ").strip()
+        if raw == "":
+            set_language("en", persist=True)
+            return "en"
+        if raw.isdigit() and 1 <= int(raw) <= len(langs):
+            chosen = langs[int(raw) - 1]["code"]
+            set_language(chosen, persist=True)
+            return chosen
+        print(f"{COLORS.BOLD_YELLOW}[!] {t('lang.invalid_choice')}{COLORS.RESET}")
+
 
 try:
     syst.system.clear()
@@ -30,32 +58,31 @@ def load_json_dict(file_path="config/captcha.toml"):
 
 cap_cnf_dict = load_json_dict()
 
-print(
-    f"{COLORS.BOLD_GREEN}ridOWO Kurulumuna Hoş Geldin\nBu sihirbaz ridOWO ayarlarını hızlıca yapmana yardımcı olur\nridOWO kullandığın için teşekkürler <3{COLORS.RESET}"
-)
+_select_language()
+print(f"{COLORS.BOLD_RED}{t('setup.welcome')}{COLORS.RESET}")
 
 # initial choice for setup type
 while True:
     choice = input(
-        f"{COLORS.BOLD_BLUE}What would you like to do?\n1) Setup from scratch (installs modules + clears tokens.txt)\n2) Add token to existing setup (retains existing tokens)\n:{COLORS.RESET}"
+        f"{COLORS.BOLD_RED}{t('setup.mode_prompt')}{COLORS.RESET}"
     ).strip()
     if choice in ["1", "2"]:
         break
     else:
-        print(f"{COLORS.BOLD_YELLOW}[!]Please enter 1 or 2 only.{COLORS.RESET}")
+        print(f"{COLORS.BOLD_YELLOW}{t('setup.mode_invalid')}{COLORS.RESET}")
 
 scratchSetup = choice == "1"
 
 if scratchSetup:
     # ---INSTALL REQUIREMENTS--- #
-    print(f"{COLORS.BOLD_CYAN}[0]attempting to install requirements.txt{COLORS.RESET}")
+    print(f"{COLORS.BOLD_YELLOW}{t('setup.installing_req')}{COLORS.RESET}")
     try:
         try:
             syst.system.install_package("-r", "requirements.txt")
         except Exception:
             if syst.system.on_mobile:
                 print(
-                    f"{COLORS.BOLD_CYAN}[0]attempting to retry installing requirements.txt, after ensuring pkgs are uptodate{COLORS.RESET}"
+                    f"{COLORS.BOLD_YELLOW}[0]attempting to retry installing requirements.txt, after ensuring pkgs are uptodate{COLORS.RESET}"
                 )
                 subprocess.check_call(["pkg", "update", "-y"])
                 subprocess.check_call(["pkg", "upgrade", "-y"])
@@ -63,15 +90,15 @@ if scratchSetup:
             else:
                 raise
         print(
-            f"{COLORS.BOLD_CYAN}[0]Installed modules from requirements.txt successfully!{COLORS.RESET}"
+            f"{COLORS.BOLD_YELLOW}{t('setup.req_installed')}{COLORS.RESET}"
         )
-        print(f"{COLORS.BOLD_CYAN}[0]attempting to install numpy and pil{COLORS.RESET}")
+        print(f"{COLORS.BOLD_YELLOW}{t('setup.installing_np_pil')}{COLORS.RESET}")
         if syst.system.on_mobile:
             # Termux
-            print(f"{COLORS.BOLD_CYAN}[0]installing for termux...{COLORS.RESET}")
+            print(f"{COLORS.BOLD_YELLOW}{t('setup.installing_termux')}{COLORS.RESET}")
             print()
             print(
-                f"{COLORS.BOLD_CYAN}[info]We are going to be making use of termux's version of numpy and pil as normal ones won't work with termux.{COLORS.RESET}"
+                f"{COLORS.BOLD_YELLOW}{t('setup.termux_info')}{COLORS.RESET}"
             )
             print()
 
@@ -94,7 +121,7 @@ if scratchSetup:
                     raise RuntimeError("Failed to install onnxruntime")
 
         else:
-            print(f"{COLORS.BOLD_CYAN}installing normally...{COLORS.RESET}")
+            print(f"{COLORS.BOLD_YELLOW}{t('setup.installing_normal')}{COLORS.RESET}")
             packages = [
                 "numpy",
                 "pillow",
@@ -108,7 +135,7 @@ if scratchSetup:
             try:
                 syst.system.install_package(*packages)
                 print(
-                    f"{COLORS.BOLD_CYAN}[0]Installed numpy, PIL and dependencies successfully!{COLORS.RESET}"
+                    f"{COLORS.BOLD_YELLOW}{t('setup.normal_installed')}{COLORS.RESET}"
                 )
             except Exception as e:
                 print(
@@ -129,7 +156,7 @@ try:
     import discord
 except ImportError:
     print(
-        f"{COLORS.BOLD_RED}[x]Required modules are not installed.\nPlease run setup again and choose option 1 (setup from scratch) to install them first.{COLORS.RESET}"
+        f"{COLORS.BOLD_RED}{t('setup.modules_missing')}{COLORS.RESET}"
     )
     sys.exit(1)
 
@@ -182,12 +209,12 @@ async def collect_tokens(token_count):
     collected = []
     for i in range(token_count):
         while True:
-            print(f"{COLORS.BOLD_CYAN}[0]token [{i + 1}/{token_count}]{COLORS.RESET}")
+            print(f"{COLORS.BOLD_YELLOW}[0]token [{i + 1}/{token_count}]{COLORS.RESET}")
 
             while True:
                 tokeninput = (
                     input(
-                        f"{COLORS.BOLD_BLUE}please enter your token for account #{i + 1}\n(guide on how to get your token: https://gist.github.com/nil-san/8ab7ff588412ee84a0391d493eaeaf43) :\n{COLORS.RESET}"
+                        f"{COLORS.BOLD_YELLOW}please enter your token for account #{i + 1}\n(guide on how to get your token: https://gist.github.com/nil-san/8ab7ff588412ee84a0391d493eaeaf43) :\n{COLORS.RESET}"
                     )
                     .strip()
                     .strip('"')
@@ -196,12 +223,12 @@ async def collect_tokens(token_count):
                 if "." in tokeninput:
                     break
                 else:
-                    print(f"{COLORS.BOLD_RED}[x]invalid token!{COLORS.RESET}")
+                    print(f"{COLORS.BOLD_RED}{t('setup.invalid_token')}{COLORS.RESET}")
 
             while True:
                 channelinput = (
                     input(
-                        f"{COLORS.BOLD_BLUE}please enter channel id for account #{i + 1} :\n{COLORS.RESET}"
+                        f"{COLORS.BOLD_YELLOW}please enter channel id for account #{i + 1} :\n{COLORS.RESET}"
                     )
                     .strip()
                     .strip('"')
@@ -259,45 +286,45 @@ try:
     if scratchSetup:
         # Warn and confirm before wiping
         print(
-            f"{COLORS.BOLD_RED}[!]Warning: This will clear everything currently in tokens.txt.{COLORS.RESET}"
+            f"{COLORS.BOLD_RED}{t('setup.wipe_warn')}{COLORS.RESET}"
         )
         while True:
             confirm = input(
-                f"{COLORS.BOLD_BLUE}Are you sure you want to continue?\n1) yes\n2) no\n:{COLORS.RESET}"
+                f"{COLORS.BOLD_YELLOW}{t('setup.wipe_confirm')}{COLORS.RESET}"
             ).lower()
-            if confirm in ["1", "y", "yes"]:
+            if confirm in ["1", "y", "yes", "e", "evet"]:
                 break
-            elif confirm in ["2", "n", "no"]:
+            elif confirm in ["2", "n", "no", "h", "hayir", "hayır"]:
                 print(
-                    f"{COLORS.BOLD_CYAN}[0]Cancelled. tokens.txt was not modified.{COLORS.RESET}"
+                    f"{COLORS.BOLD_YELLOW}{t('setup.wipe_cancelled')}{COLORS.RESET}"
                 )
                 sys.exit(0)
             else:
-                print(f"{COLORS.BOLD_YELLOW}[!]Please enter 1 or 2 only.{COLORS.RESET}")
+                print(f"{COLORS.BOLD_YELLOW}{t('setup.mode_invalid')}{COLORS.RESET}")
 
         # Wipe tokens.txt
-        with open("tokens.txt", "w", encoding="utf-8") as t:
+        with open("tokens.txt", "w", encoding="utf-8") as tok_f:
             pass
-        print(f"{COLORS.BOLD_CYAN}[0]tokens.txt cleared.{COLORS.RESET}")
+        print(f"{COLORS.BOLD_YELLOW}{t('setup.wipe_done')}{COLORS.RESET}")
     else:
         print(
-            f"{COLORS.BOLD_CYAN}[0]Adding tokens to existing tokens.txt.{COLORS.RESET}"
+            f"{COLORS.BOLD_YELLOW}{t('setup.adding_existing')}{COLORS.RESET}"
         )
 
     while True:
         token_count = input(
-            f"{COLORS.BOLD_BLUE}[0]how many accounts do you want to add? :\n{COLORS.RESET}"
+            f"{COLORS.BOLD_YELLOW}{t('setup.how_many_accounts')}{COLORS.RESET}"
         )
         try:
             token_count = int(token_count)
             if token_count <= 0:
                 print(
-                    f"{COLORS.BOLD_RED}[x]please enter at least 1 account!{COLORS.RESET}"
+                    f"{COLORS.BOLD_RED}{t('setup.min_one_account')}{COLORS.RESET}"
                 )
                 continue
             break
         except ValueError:
-            print(f"{COLORS.BOLD_RED}[x]please enter valid integer!{COLORS.RESET}")
+            print(f"{COLORS.BOLD_RED}{t('setup.invalid_integer')}{COLORS.RESET}")
         except Exception as e:
             print(f"{COLORS.BOLD_RED}[x]An error occurred:-\n {e}{COLORS.RESET}")
 
@@ -317,21 +344,21 @@ try:
     for tokeninput, channelinput in collected_tokens:
         if tokeninput in existing_tokens:
             print(
-                f"{COLORS.BOLD_YELLOW}[!]Token for account already exists in tokens.txt, skipping.{COLORS.RESET}"
+                f"{COLORS.BOLD_YELLOW}{t('setup.token_exists')}{COLORS.RESET}"
             )
             duplicates += 1
             continue
-        with open("tokens.txt", "a", encoding="utf-8") as t:
-            t.write(f"{tokeninput} {channelinput}\n")
+        with open("tokens.txt", "a", encoding="utf-8") as tok_f:
+            tok_f.write(f"{tokeninput} {channelinput}\n")
 
     written = len(collected_tokens) - duplicates
 
     print("\n\n")
     print(
-        f"{COLORS.BOLD_CYAN}[0]Finished! {written}/{len(collected_tokens)} account(s) written to tokens.txt.{COLORS.RESET}"
+        f"{COLORS.BOLD_YELLOW}{t('setup.accounts_written', written=written, total=len(collected_tokens))}{COLORS.RESET}"
     )
     print(
-        f"{COLORS.BOLD_GREEN}[*]exiting code as basic installation is complete\nplease make sure to edit configs (settings, global_settings) from configs folder then\ntype `python uwu.py` to start the code{COLORS.RESET}"
+        f"{COLORS.BOLD_GREEN}{t('setup.basic_done')}{COLORS.RESET}"
     )
 
 except Exception as e:
@@ -343,4 +370,104 @@ print()
 print(
     f"{COLORS.BOLD_MAGENTA}ridOWO kurulumu tamamlandı, iyi kullanımlar!\nGüncellemeler: https://github.com/RID1-YILMAZ/ridOWO{COLORS.RESET}"
 )
+
+def _setup_web_and_webhook():
+    import getpass
+    import json
+    from pathlib import Path
+    from utils.i18n import t
+
+    gs_path = Path("config/global_settings.json")
+    gs = {}
+    if gs_path.is_file():
+        try:
+            gs = json.loads(gs_path.read_text(encoding="utf-8"))
+        except Exception:
+            gs = {}
+
+    # Web Panel
+    print(f"\n{COLORS.BOLD_RED}{t('setup.web_title')}{COLORS.RESET}")
+    ans = input(f"{COLORS.BOLD_RED}{t('setup.web_enable')}{COLORS.RESET}").strip().lower()
+    web_enabled = ans not in ("n", "no", "h", "hayir", "hayır", "0", "false")
+    web_cfg = gs.setdefault("website", {})
+    web_cfg["enabled"] = web_enabled
+
+    if web_enabled:
+        cur_port = web_cfg.get("port", 1200)
+        port_raw = input(f"{COLORS.BOLD_RED}{t('setup.web_port')}{COLORS.RESET}").strip()
+        port = int(port_raw) if port_raw.isdigit() else int(cur_port)
+        web_cfg["port"] = port
+
+        user_raw = input(f"{COLORS.BOLD_RED}{t('setup.web_user')}{COLORS.RESET}").strip()
+        username = user_raw or "by_egoist"
+
+        pw = ""
+        while True:
+            pw_in = getpass.getpass(f"{COLORS.BOLD_RED}{t('setup.web_pass')}{COLORS.RESET}").strip()
+            if not pw_in:
+                break
+            if len(pw_in) < 6:
+                print(f"{COLORS.BOLD_YELLOW}{t('setup.web_pass_short')}{COLORS.RESET}")
+                continue
+            pw = pw_in
+            break
+
+        if pw:
+            web_cfg["password"] = pw
+            users_path = Path("config/web_users.json")
+            users_path.parent.mkdir(parents=True, exist_ok=True)
+            users = {}
+            if users_path.is_file():
+                try:
+                    users = json.loads(users_path.read_text(encoding="utf-8"))
+                except Exception:
+                    users = {}
+            try:
+                from werkzeug.security import generate_password_hash
+                pw_hash = generate_password_hash(pw)
+            except Exception:
+                import hashlib
+                pw_hash = hashlib.sha256(pw.encode("utf-8")).hexdigest()
+            users[username] = pw_hash
+            users_path.write_text(json.dumps(users, indent=4, ensure_ascii=False) + "\n", encoding="utf-8")
+
+        tun_ans = input(f"{COLORS.BOLD_RED}{t('setup.web_tunnel')}{COLORS.RESET}").strip().lower()
+        enable_tunnel = tun_ans not in ("n", "no", "h", "hayir", "hayır", "0", "false")
+        web_cfg["enableTunnel"] = enable_tunnel
+        import shutil
+        if Path("install_web_panel.sh").is_file():
+            subprocess.run(["bash", "install_web_panel.sh"], check=False)
+        if enable_tunnel:
+            if not shutil.which("cloudflared") and getattr(syst.system, "on_mobile", False):
+                syst.system.install_termux_package("cloudflared")
+            print(f"{COLORS.BOLD_GREEN}{t('setup.web_tunnel_on')}{COLORS.RESET}")
+        else:
+            print(f"{COLORS.BOLD_YELLOW}{t('setup.web_tunnel_off')}{COLORS.RESET}")
+        print(f"{COLORS.BOLD_GREEN}{t('setup.web_saved', port=port, user=username)}{COLORS.RESET}")
+    else:
+        print(f"{COLORS.BOLD_YELLOW}{t('setup.web_disabled')}{COLORS.RESET}")
+
+    # Webhook & Alert Ping
+    print(f"\n{COLORS.BOLD_RED}{t('setup.wh_title')}{COLORS.RESET}")
+    wh_ans = input(f"{COLORS.BOLD_RED}{t('setup.wh_enable')}{COLORS.RESET}").strip().lower()
+    wh_cfg = gs.setdefault("webhook", {})
+    if wh_ans in ("n", "no", "h", "hayir", "hayır", "0", "false"):
+        wh_cfg["enabled"] = False
+    elif wh_ans in ("y", "yes", "e", "evet", "1", "true", ""):
+        wh_cfg["enabled"] = True
+        url_in = input(f"{COLORS.BOLD_RED}{t('setup.wh_url')}{COLORS.RESET}").strip()
+        if url_in:
+            wh_cfg["webhookUrl"] = url_in
+        ping_in = input(f"{COLORS.BOLD_RED}{t('setup.wh_ping')}{COLORS.RESET}").strip()
+        if ping_in:
+            wh_cfg["webhookUserIdToPingOnCaptcha"] = ping_in
+    print(f"{COLORS.BOLD_GREEN}{t('setup.wh_saved')}{COLORS.RESET}")
+
+    if gs_path.is_file():
+        gs_path.write_text(json.dumps(gs, indent=4, ensure_ascii=False) + "\n", encoding="utf-8")
+
+    print(f"\n{COLORS.BOLD_GREEN}{t('setup.start_hint')}{COLORS.RESET}")
+
+_setup_web_and_webhook()
+
 sys.exit(0)

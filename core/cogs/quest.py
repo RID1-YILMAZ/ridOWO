@@ -1,3 +1,4 @@
+from utils.i18n import t
 # This file is part of owo-dusk.
 #
 # Copyright (c) 2024-present EchoQuill
@@ -25,7 +26,7 @@ try:
 except FileNotFoundError:
     print("The file emojis.json was not found.")
 except json.JSONDecodeError:
-    print("Failed to decode JSON from the file.")
+    print(t("misc.json_decode_fail"))
 
 
 def has_ranked_emoji(self, text, rank, emoji_dict=emoji_dict):
@@ -125,7 +126,7 @@ class Quest(BaseCog):
         ):
             if not self.bot.danger_settings_dict["allow_auto_quest"]:
                 await self.bot.log(
-                    "Current Auto quests is in a experimental stage. Inorder to avoid issues, we have locked auto quest until user manually alows it from `owo-dusk/config/danger.toml` file. Check the file for more details!",
+                    t("quest.experimental_locked"),
                     "#e6e65a",
                 )
             try:
@@ -140,7 +141,7 @@ class Quest(BaseCog):
                 or reaction_bot_settings.prayAndCurse
             ):
                 await self.bot.log(
-                    "Currently `helpOthers` doesn't work with reactionbot. There were some issues with reaction bot and quest. This will be doable once `autoQuest` comes out of experimental mode in future updates. You may continue using as is, but it would be better to disable reactionbot while using autoQuest for the best experience!",
+                    t("quest.help_others_reaction"),
                     "#e6e65a",
                 )
             self.main_quest_loop.start()
@@ -230,28 +231,28 @@ class Quest(BaseCog):
                 if "find_animal_" in quest_id:
                     self.catcha_a_rank = quest_id.replace("find_animal_", "")
                     await self.bot.log(
-                        f"Attempting to do quest - catch pet of {self.catcha_a_rank} (hunt)",
+                        t("quest.catch_rank", rank=self.catcha_a_rank),
                         color="#a5c7e3",
                     )
                     await self.handle_repeat_quest("hunt")
 
                 elif quest_id == "hunt":
                     await self.bot.log(
-                        f"Attempting to do quest - running hunt x{quest_till}",
+                        t("quest.run_hunt", n=quest_till),
                         color="#a5c7e3",
                     )
                     await self.handle_repeat_quest("hunt", quest_till)
             elif not self.get_cmd_cnf("battle").enabled and self.settings.canEnable:
                 if quest_id == "battle_xp":
                     await self.bot.log(
-                        f"Attempting to do quest - gain {quest_till} xp from battle",
+                        t("quest.battle_xp", n=quest_till),
                         color="#a5c7e3",
                     )
                     await self.handle_repeat_quest("battle")
 
                 elif quest_id == "battle":
                     await self.bot.log(
-                        f"Attempting to do quest - running battle x{quest_till}",
+                        t("quest.run_battle", n=quest_till),
                         color="#a5c7e3",
                     )
                     await self.handle_repeat_quest("battle", quest_till)
@@ -259,14 +260,14 @@ class Quest(BaseCog):
             elif not self.get_cmd_cnf("owo").enabled and self.settings.canEnable:
                 if quest_id == "owo":
                     await self.bot.log(
-                        f"Attempting to do quest - send owo x{quest_till}",
+                        t("quest.send_owo", n=quest_till),
                         color="#a5c7e3",
                     )
                     await self.handle_repeat_quest("owo", quest_till)
             elif quest_id == "gamble":
                 if not self.is_gamble_enabled and self.settings.canEnable:
                     await self.bot.log(
-                        f"Attempting to do quest - running gamble commands x{quest_till}",
+                        t("quest.run_gamble", n=quest_till),
                         color="#a5c7e3",
                     )
                     await self.handle_repeat_quest(
@@ -275,7 +276,7 @@ class Quest(BaseCog):
 
             elif quest_id == "action_send":
                 await self.bot.log(
-                    f"Attempting to do quest - sending actions x{quest_till}",
+                    t("quest.send_actions", n=quest_till),
                     color="#a5c7e3",
                 )
                 await self.handle_action_quest(quest_till)
@@ -300,7 +301,7 @@ class Quest(BaseCog):
         if not quests:
             return
 
-        await self.bot.log("Attempting to help other quests", color="#a5c7e3")
+        await self.bot.log(t("quest.helping_others"), color="#a5c7e3")
 
         for quest in quests:
             quest_id = quest["quest_id"]
@@ -335,7 +336,7 @@ class Quest(BaseCog):
 
                 elif quest_id == "battle_friend":
                     await self.bot.log(
-                        f"Attempting to help {quest['userid']} with {quest_id}",
+                        t("quest.helping_user", uid=quest["userid"], qid=quest_id),
                         color="#a5c7e3",
                     )
                     if (
@@ -365,7 +366,7 @@ class Quest(BaseCog):
                         cnf = self.get_cmd_cnf(quest_id)
                         enabled = cnf.enabled
                     await self.bot.log(
-                        f"Attempting to help {quest['userid']} with {quest_id}",
+                        t("quest.helping_user", uid=quest["userid"], qid=quest_id),
                         color="#a5c7e3",
                     )
                     if not enabled and self.settings.canEnable:

@@ -12,7 +12,11 @@
       <h2 class="page-title" style="margin-bottom:4px;">🤖 OwO-Dusk Panel</h2>
       <p class="page-sub">Devam etmek için kullanıcı adın ve şifrenle giriş yap.</p>
       {% if error %}<div class="err">{{ error }}</div>{% endif %}
-      <form method="post" class="stack">
+      <div id="saved-accounts-box" style="display:none; margin-bottom:14px;">
+  <div style="font-size:12px; opacity:.75; margin-bottom:6px;">{% if current_lang == 'tr' %}Kayıtlı Hesaplar{% else %}Saved Accounts{% endif %}</div>
+  <div id="saved-accounts-list" style="display:flex; flex-wrap:wrap; gap:6px;"></div>
+</div>
+<form method="post" class="stack">
         <div>
           <div class="stat-label">Kullanıcı Adı</div>
           <input name="username" placeholder="by_egoist" autocomplete="username" required autofocus>
@@ -25,5 +29,33 @@
       </form>
     </div>
   </div>
+<script>
+(function(){
+  let list = [];
+  try { list = JSON.parse(localStorage.getItem("ridowo_saved_accounts") || "[]"); } catch(e) {}
+  if (!Array.isArray(list) || !list.length) return;
+  const box = document.getElementById("saved-accounts-box");
+  const wrap = document.getElementById("saved-accounts-list");
+  if (!box || !wrap) return;
+  box.style.display = "block";
+  wrap.innerHTML = list.map(a => {
+    const u = String(a.username || "").replace(/[<>&"]/g, "");
+    return `<span class="id-chip" style="gap:6px;" onclick="pickSaved('${u}')">@${u} <b onclick="event.stopPropagation();delSaved('${u}')" style="opacity:.7;">×</b></span>`;
+  }).join("");
+})();
+function pickSaved(u){
+  const ui = document.querySelector('input[name="username"], #username, input[type="text"]');
+  const pi = document.querySelector('input[name="password"], #password, input[type="password"]');
+  if (ui) ui.value = u;
+  if (pi) pi.focus();
+}
+function delSaved(u){
+  let list = [];
+  try { list = JSON.parse(localStorage.getItem("ridowo_saved_accounts") || "[]"); } catch(e) {}
+  list = list.filter(a => a && a.username !== u);
+  try { localStorage.setItem("ridowo_saved_accounts", JSON.stringify(list)); } catch(e) {}
+  location.reload();
+}
+</script>
 </body>
 </html>

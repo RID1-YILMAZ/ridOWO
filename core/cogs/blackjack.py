@@ -1,3 +1,4 @@
+from utils.i18n import t
 # This file is part of owo-dusk.
 #
 # Copyright (c) 2024-present EchoQuill
@@ -104,11 +105,11 @@ class Blackjack(BaseCog):
             if not self.gamble_flags["goal_reached"]:
                 self.gamble_flags["goal_reached"] = True
                 await self.bot.log(
-                    f"goal reached - {self.bot.stats.gain_or_lose}/{goal_system.amount}, stopping blackjack!",
+                    t("games.goal_reached", cur=self.bot.stats.gain_or_lose, target=goal_system.amount, game="blackjack"),
                     "#4a270c",
                 )
                 notify(
-                    f"goal reached - {self.bot.stats.gain_or_lose}/{goal_system.amount}, stopping blackjack!",
+                    t("games.goal_reached", cur=self.bot.stats.gain_or_lose, target=goal_system.amount, game="blackjack"),
                     "blackjack - Goal reached",
                 )
 
@@ -125,11 +126,11 @@ class Blackjack(BaseCog):
             if not self.gamble_flags["no_balance"]:
                 self.gamble_flags["no_balance"] = True
                 await self.bot.log(
-                    f"Amount to gamble next ({amount_to_gamble}) exceeds bot balance ({self.bot.stats.balance}), stopping blackjack!",
+                    t("games.exceeds_balance", amt=amount_to_gamble, bal=self.bot.stats.balance, game="blackjack"),
                     "#4a270c",
                 )
                 notify(
-                    f"Amount to gamble next ({amount_to_gamble}) exceeds bot balance ({self.bot.stats.balance}), stopping blackjack!",
+                    t("games.exceeds_balance", amt=amount_to_gamble, bal=self.bot.stats.balance, game="blackjack"),
                     "blackjack - Insufficient balance",
                 )
 
@@ -137,7 +138,7 @@ class Blackjack(BaseCog):
             return await self.send_blackjack()
         elif self.gamble_flags["no_balance"]:
             await self.bot.log(
-                f"Balance regained! ({self.bot.stats.balance}) - restarting blackjack!",
+                t("games.balance_regained", bal=self.bot.stats.balance, game="blackjack"),
                 "#4a270c",
             )
             self.gamble_flags["no_balance"] = False
@@ -147,7 +148,7 @@ class Blackjack(BaseCog):
             if not self.gamble_flags["amount_exceeded"]:
                 self.gamble_flags["amount_exceeded"] = True
                 await self.bot.log(
-                    f"Allotted value ({allottedAmount}) exceeded, stopping blackjack!",
+                    t("games.allotted_exceeded", amt=allottedAmount, game="blackjack"),
                     "#4a270c",
                 )
                 notify(
@@ -162,11 +163,11 @@ class Blackjack(BaseCog):
 
         if amount_to_gamble > 250000:
             await self.bot.log(
-                f"Value to gamble ({amount_to_gamble}) exceeded 250k threshold, stopping blackjack!",
+                t("games.threshold_exceeded", amt=amount_to_gamble, game="blackjack"),
                 "#4a270c",
             )
             notify(
-                f"Value to gamble ({amount_to_gamble}) exceeded 250k threshold, stopping blackjack!",
+                t("games.threshold_exceeded", amt=amount_to_gamble, game="blackjack"),
                 "blackjack - Exceeded 250k limit",
             )
             self.exceeded_max_amount = True
@@ -287,7 +288,7 @@ class Blackjack(BaseCog):
                             self.turns_lost += 1
 
                             await self.bot.log(
-                                f"lost {lost_amt} in bj, net profit - {self.bot.stats.gain_or_lose}",
+                                t("games.lost", amt=lost_amt, game="blackjack", net=self.bot.stats.gain_or_lose),
                                 "#993f3f",
                             )
                             await self.send_blackjack()
@@ -306,7 +307,7 @@ class Blackjack(BaseCog):
                             self.bot.stats.gain_or_lose += win_amt
 
                             await self.bot.log(
-                                f"won {win_amt} in bj, net profit - {self.bot.stats.gain_or_lose}",
+                                t("games.won", amt=win_amt, game="blackjack", net=self.bot.stats.gain_or_lose),
                                 "#536448",
                             )
                             await self.send_blackjack()
@@ -317,7 +318,7 @@ class Blackjack(BaseCog):
                         ):
                             self.game_event.set()
                             await self.bot.log(
-                                "didn't win or lose blackjack..", "#ffafaf"
+                                t("games.draw", game="blackjack"), "#ffafaf"
                             )
                             await self.send_blackjack()
 

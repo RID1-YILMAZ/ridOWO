@@ -1,3 +1,17 @@
+import threading
+import itertools
+from pathlib import Path
+from utils.i18n import get_language, list_languages, set_language, t
+import re
+import html as _html
+_HTML_TAG_RE = re.compile(r"<[^>]+>")
+
+def _strip_html(text):
+    if not isinstance(text, str):
+        text = str(text)
+    cleaned = _HTML_TAG_RE.sub("", text)
+    return _html.unescape(cleaned).replace("|", " | ").replace("  ", " ").strip()
+
 import asyncio
 import json
 import logging
@@ -21,6 +35,31 @@ from flask import (
 from werkzeug.security import check_password_hash, generate_password_hash
 
 app = Flask(__name__)
+
+_LOGIN_FAILS = {}
+def _client_ip():
+    return request.headers.get("CF-Connecting-IP") or request.headers.get("X-Forwarded-For", "").split(",")[0].strip() or request.remote_addr or "unknown"
+
+def _is_locked(ip):
+    rec = _LOGIN_FAILS.get(ip)
+    if not rec:
+        return False
+    count, until = rec
+    if until and time.time() < until:
+        return True
+    if until and time.time() >= until:
+        _LOGIN_FAILS.pop(ip, None)
+    return False
+
+def _record_fail(ip):
+    count, _ = _LOGIN_FAILS.get(ip, (0, 0))
+    count += 1
+    until = time.time() + 60 if count >= 5 else 0
+    _LOGIN_FAILS[ip] = (count, until)
+
+def _clear_fail(ip):
+    _LOGIN_FAILS.pop(ip, None)
+
 app.config["SESSION_COOKIE_HTTPONLY"] = True
 app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
 
@@ -95,6 +134,28 @@ def _ensure_default_user():
     _write_json(USERS_FILE, users)
     return users
 
+
+
+def _resolve_discord_names(bot, ch_id, pray_ch_id, pray_uid):
+    res = {"channel_name": "", "pray_channel_name": "", "pray_user_name": ""}
+    if not bot:
+        return res
+    try:
+        if ch_id and str(ch_id).isdigit():
+            c = bot.get_channel(int(ch_id))
+            if c and getattr(c, "name", None):
+                res["channel_name"] = f"#{c.name}"
+        if pray_ch_id and str(pray_ch_id).isdigit():
+            c = bot.get_channel(int(pray_ch_id))
+            if c and getattr(c, "name", None):
+                res["pray_channel_name"] = f"#{c.name}"
+        if pray_uid and str(pray_uid).isdigit():
+            u = bot.get_user(int(pray_uid))
+            if u and getattr(u, "name", None):
+                res["pray_user_name"] = f"@{u.display_name or u.name}"
+    except Exception:
+        pass
+    return res
 
 def register_bot(bot):
     if bot not in bot_clients:
@@ -214,6 +275,43 @@ def inject_globals():
 
 
 # ---------- Auth Routes ----------
+@app.context_processor
+def inject_i18n():
+    return {
+        "t": t,
+        "current_lang": get_language(),
+        "languages": list_languages(),
+    }
+
+@app.route("/api/language", methods=["GET", "POST"])
+def api_language():
+    if request.method == "POST":
+        data = request.get_json(silent=True) or {}
+        code = str(data.get("language", "")).strip().lower()
+        if not set_language(code, persist=True):
+            return jsonify({"ok": False, "error": f"Unknown language: {code}"}), 400
+        return jsonify({"ok": True, "language": get_language(), "languages": list_languages()})
+    return jsonify({"ok": True, "language": get_language(), "languages": list_languages()})
+
+@app.route("/api/accounts/add", methods=["POST"])
+def api_accounts_add():
+    if "user" not in session:
+        return jsonify({"ok": False, "error": "Unauthorized"}), 401
+    data = request.get_json(silent=True) or {}
+    token = str(data.get("token", "")).strip()
+    channel_id = str(data.get("channel_id", "")).strip()
+    if len(token) < 20 or not channel_id.isdigit():
+        return jsonify({"ok": False, "error": "Geçersiz token veya kanal ID"}), 400
+    tok_path = Path("tokens.txt")
+    existing = tok_path.read_text(encoding="utf-8") if tok_path.is_file() else ""
+    if token in existing:
+        return jsonify({"ok": False, "error": "Bu token zaten ekli"}), 400
+    with tok_path.open("a", encoding="utf-8") as f:
+        if existing and not existing.endswith("\n"):
+            f.write("\n")
+        f.write(f"{token} {channel_id}\n")
+    return jsonify({"ok": True, "message": "Hesap tokens.txt dosyasına eklendi. Botu yeniden başlatınca aktif olur."})
+
 @app.route("/login", methods=["GET", "POST"])
 def login_page():
     _ensure_default_user()
@@ -305,6 +403,7 @@ def api_status():
         "sleep": bool(getattr(st, "sleep", False)) if st else False,
         "pray_sleep": bool(getattr(st, "pray_sleep", False)) if st else False,
         "captcha": bool(getattr(st, "captcha", False)) if st else False,
+        "captcha_url": "https://owobot.com/captcha",
         "loner": {
             "enabled": bool(cog.loner_enabled) if cog and hasattr(cog, "loner_enabled") else bool(loner.get("enabled", True)),
             "allow_ids": sorted(list(cog.loner_allow_ids)) if cog and hasattr(cog, "loner_allow_ids") else loner.get("allow_ids", []),
@@ -330,6 +429,9 @@ def api_status():
             "user_id": str((cmds.get("curse", {}).get("userid") or cmds.get("pray", {}).get("userid") or [""])[0]),
             "count_enabled": bool(cmds.get("pray", {}).get("count") or cmds.get("curse", {}).get("count")),
             "counts": pc_counts,
+            "channel_name": _resolve_discord_channel_name(cmds.get("curse", {}).get("customChannel", {}).get("channelId") or cmds.get("pray", {}).get("customChannel", {}).get("channelId") or 0),
+            "user_name": _resolve_discord_user_name((cmds.get("curse", {}).get("userid") or cmds.get("pray", {}).get("userid") or [""])[0]),
+            "count_names": {str(k): _resolve_discord_channel_name(k) for k in (pc_counts or {}).keys()},
         },
         "huntbot_cash": cmds.get("autoHuntBot", {}).get("cashToSpend", 0),
     })
@@ -521,6 +623,46 @@ def api_pray():
         _reload_settings_in_memory()
         return jsonify({"ok": True, "count_enabled": nv})
 
+    if action == "set_count":
+        cid = str(body.get("channel_id", "")).strip()
+        kind = str(body.get("kind", "pray")).strip().lower()
+        try:
+            val = int(body.get("value", 0))
+        except Exception:
+            return jsonify({"ok": False, "error": "Gecersiz sayi."}), 400
+        if not cid.isdigit():
+            return jsonify({"ok": False, "error": "Gecersiz kanal ID."}), 400
+        if val < 0:
+            val = 0
+        counts = _read_json(PRAYCOUNT_FILE, {})
+        if not isinstance(counts, dict):
+            counts = {}
+        counts.setdefault(cid, {})
+        counts[cid][kind] = val
+        _write_json(PRAYCOUNT_FILE, counts)
+        for b in bot_clients:
+            looper = b.get_cog("Looper")
+            if looper:
+                if hasattr(looper, "pc_counts") and isinstance(looper.pc_counts, dict):
+                    looper.pc_counts.setdefault(cid, {})[kind] = val
+                if kind == "pray" and hasattr(looper, "pray_counter"):
+                    looper.pray_counter = itertools.count(start=val + 1)
+                if kind == "curse" and hasattr(looper, "curse_counter"):
+                    looper.curse_counter = itertools.count(start=val + 1)
+        return jsonify({"ok": True, "counts": counts})
+
+    if action == "delete_channel_count":
+        cid = str(body.get("channel_id", "")).strip()
+        counts = _read_json(PRAYCOUNT_FILE, {})
+        if cid in counts:
+            counts.pop(cid, None)
+            _write_json(PRAYCOUNT_FILE, counts)
+        for b in bot_clients:
+            looper = b.get_cog("Looper")
+            if looper and hasattr(looper, "pc_counts") and isinstance(looper.pc_counts, dict):
+                looper.pc_counts.pop(cid, None)
+        return jsonify({"ok": True, "counts": counts})
+
     if action == "reset_counts":
         if os.path.isfile(PRAYCOUNT_FILE):
             os.remove(PRAYCOUNT_FILE)
@@ -534,6 +676,31 @@ def api_pray():
 
 
 # ---------- API: Config ----------
+@app.route("/api/config/export")
+def api_config_export():
+    if "user" not in session:
+        return jsonify({"ok": False, "error": "Unauthorized"}), 401
+    p = Path("config/settings.json")
+    data = json.loads(p.read_text(encoding="utf-8")) if p.is_file() else {}
+    return app.response_class(
+        response=json.dumps(data, indent=4, ensure_ascii=False) + "\n",
+        status=200,
+        mimetype="application/json",
+        headers={"Content-Disposition": "attachment; filename=ridowo_settings_backup.json"},
+    )
+
+@app.route("/api/config/import", methods=["POST"])
+def api_config_import():
+    if "user" not in session:
+        return jsonify({"ok": False, "error": "Unauthorized"}), 401
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict) or not data:
+        return jsonify({"ok": False, "error": "Invalid JSON"}), 400
+    Path("config/settings.json").write_text(
+        json.dumps(data, indent=4, ensure_ascii=False) + "\n", encoding="utf-8"
+    )
+    return jsonify({"ok": True, "message": "Settings imported. Restart bot if needed."})
+
 @app.route("/api/config", methods=["GET", "POST"])
 @_login_required_api
 def api_config():
@@ -631,3 +798,256 @@ def website_append(content):
     website_logs.append(content)
     if len(website_logs) > 300:
         website_logs.pop(0)
+
+
+# --- RIDOWO_NAME_AND_CHANNELS ---
+SAVED_CHANNELS_FILE = os.path.join("utils", "data", "saved_channels.json")
+_NAME_CACHE = {"ch": {}, "usr": {}}
+
+def _resolve_discord_channel_name(cid):
+    s = str(cid or "").strip()
+    if not s.isdigit() or s == "0":
+        return ""
+    now = time.time()
+    cached = _NAME_CACHE["ch"].get(s)
+    if cached and (now - cached[1]) < (600 if cached[0] else 60):
+        return cached[0]
+    name = ""
+    for b in bot_clients:
+        try:
+            ch = b.get_channel(int(s))
+            if ch and getattr(ch, "name", None):
+                name = "#" + ch.name
+                break
+            if hasattr(b, "loop") and b.loop.is_running():
+                fut = asyncio.run_coroutine_threadsafe(b.fetch_channel(int(s)), b.loop)
+                ch = fut.result(timeout=2.0)
+                if ch and getattr(ch, "name", None):
+                    name = "#" + ch.name
+                    break
+        except Exception:
+            pass
+    _NAME_CACHE["ch"][s] = (name, now)
+    return name
+
+def _resolve_discord_user_name(uid):
+    s = str(uid or "").strip().strip("<@!>")
+    if not s.isdigit() or s == "0":
+        return ""
+    now = time.time()
+    cached = _NAME_CACHE["usr"].get(s)
+    if cached and (now - cached[1]) < (600 if cached[0] else 60):
+        return cached[0]
+    name = ""
+    for b in bot_clients:
+        try:
+            u = b.get_user(int(s))
+            if not u and hasattr(b, "loop") and b.loop.is_running():
+                fut = asyncio.run_coroutine_threadsafe(b.fetch_user(int(s)), b.loop)
+                u = fut.result(timeout=2.0)
+            if u:
+                nm = getattr(u, "display_name", None) or getattr(u, "name", "")
+                if nm:
+                    name = "@" + nm
+                    break
+        except Exception:
+            pass
+    _NAME_CACHE["usr"][s] = (name, now)
+    return name
+
+def _load_channels_store():
+    d = _read_json(SAVED_CHANNELS_FILE, {"saved": [], "recent": []})
+    if not isinstance(d, dict):
+        d = {"saved": [], "recent": []}
+    d.setdefault("saved", [])
+    d.setdefault("recent", [])
+    return d
+
+def _record_recent_channel(cid):
+    s = str(cid or "").strip()
+    if not s.isdigit() or s == "0":
+        return
+    store = _load_channels_store()
+    nm = _resolve_discord_channel_name(s)
+    recent = [x for x in store["recent"] if str(x.get("id")) != s]
+    recent.insert(0, {"id": s, "name": nm, "ts": int(time.time())})
+    store["recent"] = recent[:10]
+    _write_json(SAVED_CHANNELS_FILE, store)
+
+@app.route("/api/channels", methods=["GET", "POST"])
+@_login_required_api
+def api_channels():
+    store = _load_channels_store()
+    if request.method == "GET":
+        changed = False
+        for bucket in ("saved", "recent"):
+            for item in store[bucket]:
+                if not item.get("name"):
+                    nm = _resolve_discord_channel_name(item.get("id"))
+                    if nm:
+                        item["name"] = nm
+                        changed = True
+        if changed:
+            _write_json(SAVED_CHANNELS_FILE, store)
+        return jsonify({"ok": True, "saved": store["saved"], "recent": store["recent"]})
+
+    body = request.get_json(silent=True) or {}
+    action = body.get("action")
+    cid = str(body.get("channel_id", "")).strip()
+    note = str(body.get("note", "")).strip()[:40]
+
+    if action == "save":
+        if not cid.isdigit():
+            return jsonify({"ok": False, "error": "Gecersiz kanal ID."}), 400
+        nm = _resolve_discord_channel_name(cid)
+        store["saved"] = [x for x in store["saved"] if str(x.get("id")) != cid]
+        store["saved"].insert(0, {"id": cid, "name": nm, "note": note})
+        _write_json(SAVED_CHANNELS_FILE, store)
+        return jsonify({"ok": True, "saved": store["saved"], "recent": store["recent"]})
+
+    if action == "remove":
+        store["saved"] = [x for x in store["saved"] if str(x.get("id")) != cid]
+        _write_json(SAVED_CHANNELS_FILE, store)
+        return jsonify({"ok": True, "saved": store["saved"], "recent": store["recent"]})
+
+    if action == "clear_recent":
+        store["recent"] = []
+        _write_json(SAVED_CHANNELS_FILE, store)
+        return jsonify({"ok": True, "saved": store["saved"], "recent": []})
+
+    return jsonify({"ok": False, "error": "Bilinmeyen islem."}), 400
+
+
+# --- RIDOWO_V2_FEATURES ---
+LOGIN_HISTORY_FILE = os.path.join("utils", "data", "login_history.json")
+SLEEP_SCHED_FILE = os.path.join("utils", "data", "sleep_schedule.json")
+_LOGIN_FAILS_V2 = {}
+_AUTO_SLEEP_STATE = {"active": False, "last_captcha_ts": None, "prev_captcha": False}
+
+def _client_ip():
+    return (request.headers.get("CF-Connecting-IP") or request.headers.get("X-Forwarded-For", "").split(",")[0].strip() or request.remote_addr or "unknown")
+
+def _is_ip_locked(ip):
+    rec = _LOGIN_FAILS_V2.get(ip)
+    if not rec:
+        return False, 0
+    fails, ts = rec
+    rem = int(60 - (time.time() - ts))
+    if fails >= 5 and rem > 0:
+        return True, rem
+    if rem <= 0:
+        _LOGIN_FAILS_V2.pop(ip, None)
+    return False, 0
+
+def _log_login(user, ok, ip):
+    hist = _read_json(LOGIN_HISTORY_FILE, [])
+    if not isinstance(hist, list):
+        hist = []
+    hist.insert(0, {"user": str(user), "ok": bool(ok), "ip": str(ip), "ts": datetime.now().strftime("%Y-%m-%d %H:%M:%S")})
+    _write_json(LOGIN_HISTORY_FILE, hist[:20])
+
+def _in_time_window(now_hm, start_hm, end_hm):
+    if start_hm == end_hm:
+        return False
+    if start_hm < end_hm:
+        return start_hm <= now_hm < end_hm
+    return now_hm >= start_hm or now_hm < end_hm
+
+def _sleep_scheduler_loop():
+    while True:
+        try:
+            cfg = _read_json(SLEEP_SCHED_FILE, {"enabled": False, "start": "03:00", "end": "08:00"})
+            if cfg.get("enabled") and bot_clients:
+                now_hm = datetime.now().strftime("%H:%M")
+                should = _in_time_window(now_hm, cfg.get("start", "03:00"), cfg.get("end", "08:00"))
+                if should and not _AUTO_SLEEP_STATE["active"]:
+                    for b in bot_clients:
+                        st = getattr(getattr(b, "ch", None), "command_handler_status", None)
+                        if st and not st.sleep:
+                            st.sleep = True
+                    _AUTO_SLEEP_STATE["active"] = True
+                elif not should and _AUTO_SLEEP_STATE["active"]:
+                    for b in bot_clients:
+                        st = getattr(getattr(b, "ch", None), "command_handler_status", None)
+                        if st:
+                            st.sleep = False
+                    _AUTO_SLEEP_STATE["active"] = False
+        except Exception:
+            pass
+        time.sleep(30)
+
+threading.Thread(target=_sleep_scheduler_loop, daemon=True).start()
+
+@app.route("/api/security", methods=["GET"])
+@_login_required_api
+def api_security():
+    hist = _read_json(LOGIN_HISTORY_FILE, [])
+    return jsonify({"ok": True, "history": hist if isinstance(hist, list) else []})
+
+@app.route("/api/security/logout_all", methods=["POST"])
+@_login_required_api
+def api_logout_all():
+    new_key = secrets.token_hex(32)
+    os.makedirs(os.path.dirname(SECRET_FILE), exist_ok=True)
+    with open(SECRET_FILE, "w", encoding="utf-8") as f:
+        f.write(new_key)
+    app.secret_key = new_key
+    session.clear()
+    return jsonify({"ok": True, "message": "Tum oturumlar kapatildi."})
+
+@app.route("/api/schedule", methods=["GET", "POST"])
+@_login_required_api
+def api_schedule():
+    cfg = _read_json(SLEEP_SCHED_FILE, {"enabled": False, "start": "03:00", "end": "08:00"})
+    if request.method == "GET":
+        return jsonify({"ok": True, "schedule": cfg, "auto_sleeping": _AUTO_SLEEP_STATE["active"]})
+    body = request.get_json(silent=True) or {}
+    cfg = {
+        "enabled": bool(body.get("enabled", False)),
+        "start": str(body.get("start", "03:00"))[:5],
+        "end": str(body.get("end", "08:00"))[:5],
+    }
+    _write_json(SLEEP_SCHED_FILE, cfg)
+    if not cfg["enabled"] and _AUTO_SLEEP_STATE["active"]:
+        _AUTO_SLEEP_STATE["active"] = False
+    return jsonify({"ok": True, "schedule": cfg, "auto_sleeping": _AUTO_SLEEP_STATE["active"]})
+
+@app.route("/api/stats", methods=["GET"])
+@_login_required_api
+def api_stats():
+    counts = {"hunt": 0, "battle": 0, "pray": 0, "curse": 0, "gamble": 0}
+    hourly = [0] * 24
+    for entry in list(website_logs):
+        txt = str(entry).lower()
+        hit = False
+        if "hunt" in txt and "huntbot" not in txt:
+            counts["hunt"] += 1; hit = True
+        elif "battle" in txt:
+            counts["battle"] += 1; hit = True
+        elif "pray" in txt:
+            counts["pray"] += 1; hit = True
+        elif "curse" in txt:
+            counts["curse"] += 1; hit = True
+        elif any(k in txt for k in ("coinflip", "slots", "blackjack")):
+            counts["gamble"] += 1; hit = True
+        if hit:
+            import re as _re
+            m = _re.search(r"\b([01]\d|2[0-3]):[0-5]\d", txt)
+            if m:
+                hourly[int(m.group(1))] += 1
+    bot = _get_bot()
+    us = getattr(bot, "user_status", None) if bot else None
+    net = int(getattr(us, "net_earnings", 0) or 0)
+    bal = int(getattr(us, "balance", 0) or 0)
+    cap_now = bool(getattr(getattr(getattr(bot, "ch", None), "command_handler_status", None), "captcha", False)) if bot else False
+    if cap_now and not _AUTO_SLEEP_STATE["prev_captcha"]:
+        _AUTO_SLEEP_STATE["last_captcha_ts"] = int(time.time())
+    _AUTO_SLEEP_STATE["prev_captcha"] = cap_now
+    return jsonify({
+        "ok": True,
+        "counts": counts,
+        "hourly": hourly,
+        "net_earnings": net,
+        "balance": bal,
+        "last_captcha_ts": _AUTO_SLEEP_STATE["last_captcha_ts"],
+    })

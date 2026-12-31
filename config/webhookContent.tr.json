@@ -1,0 +1,192 @@
+{
+    "on_captcha": {
+        "title": "CAPTCHA Algılandı - {username}",
+        "description": "**Kullanıcı**: <@{userid}>\n**Bağlantı**: [OwO Captcha]({captcha_url})",
+        "content": "",
+        "color": "#CF5319",
+        "thumbnail": "https://cdn.discordapp.com/emojis/755106539122982922.gif",
+        "author_name": "ridOWO",
+        "author_image": "https://i.imgur.com/6zeCgXo.png",
+        "footer": ""
+    },
+    "on_captcha_solve": {
+        "title": "Captcha Çözüldü - {username}",
+        "description": "**Kullanıcı**: <@{userid}> captcha'yı başarıyla çözdü!",
+        "content": "",
+        "color": "#00FFAF",
+        "thumbnail": "https://cdn.discordapp.com/emojis/1090553827847045160.gif",
+        "author_name": "ridOWO",
+        "author_image": "https://i.imgur.com/6zeCgXo.png",
+        "footer": ""
+    },
+    "on_captcha_solve_fail": {
+        "title": "Captcha Çözümü BAŞARISIZ - {username}",
+        "description": "**Kullanıcı**: <@{userid}>\nYescaptcha captcha'yı çözemedi...\nSorun Yescaptcha kaynaklıysa harcanan puanlar birkaç dakika içinde iade edilir.",
+        "content": "",
+        "color": "#CF5319",
+        "thumbnail": "https://cdn.discordapp.com/emojis/934876792093835364.png",
+        "author_name": "ridOWO",
+        "author_image": "https://i.imgur.com/6zeCgXo.png",
+        "footer": ""
+    },
+    "on_captcha_solve_no_credits": {
+        "title": "Captcha Çözümü BAŞARISIZ (Bakiye Yetersiz) - {username}",
+        "description": "**Kullanıcı**: <@{userid}>\nYescaptcha hesabında yeterli bakiye olmadığı için captcha çözülemedi.",
+        "content": "",
+        "color": "#CF5319",
+        "thumbnail": "https://cdn.discordapp.com/emojis/934876792093835364.png",
+        "author_name": "ridOWO",
+        "author_image": "https://i.imgur.com/6zeCgXo.png",
+        "footer": ""
+    },
+    "on_captcha_ban": {
+        "title": "BAN Algılandı - {username}",
+        "description": "**Kullanıcı**: <@{userid}>\n**Bağlantı**: [Ban Mesajı]({captcha_url})",
+        "content": "",
+        "color": "#E03131",
+        "thumbnail": "https://cdn.discordapp.com/emojis/1068981158081216662.gif",
+        "author_name": "ridOWO",
+        "author_image": "https://i.imgur.com/6zeCgXo.png",
+        "footer": ""
+    },
+    "lootbox": {
+        "title": "Ganimet Kutusu Bulundu!",
+        "description": "**Kullanıcı**: <@{userid}> bir lootbox buldu.",
+        "content": "",
+        "color": "#E7DA90",
+        "thumbnail": "https://cdn.discordapp.com/emojis/621847969146339378.gif",
+        "author_name": "ridOWO",
+        "author_image": "https://i.imgur.com/6zeCgXo.png",
+        "footer": ""
+    },
+    "crate": {
+        "title": "Kasa (Kasa) Bulundu!",
+        "description": "**Kullanıcı**: <@{userid}> bir kasa buldu.",
+        "content": "",
+        "color": "#E7DA90",
+        "thumbnail": "https://cdn.discordapp.com/emojis/621848189103898654.gif",
+        "author_name": "ridOWO",
+        "author_image": "https://i.imgur.com/6zeCgXo.png",
+        "footer": ""
+    },
+    "on_channel_switch": {
+        "title": "{username} kanal değiştirdi!",
+        "description": "**{username}** şu kanala geçti: <#{new_channel_id}> (`{new_channel_guild}` sunucusu)",
+        "content": "",
+        "color": "",
+        "thumbnail": "",
+        "author_name": "{username}",
+        "author_image": "https://i.imgur.com/6zeCgXo.png",
+        "footer": ""
+    },
+    "daily_claim": {
+        "title": "Günlük Ödül Alındı - {username}",
+        "description": "**Kullanıcı** <@{userid}> bugünkü günlük ödülünü aldı.",
+        "content": "",
+        "color": "#4B6EA3",
+        "thumbnail": "https://cdn.discordapp.com/emojis/1346253360151400542.gif",
+        "author_name": "ridOWO",
+        "author_image": "https://i.imgur.com/6zeCgXo.png",
+        "footer": ""
+    },
+    "on_hunt_catch": {
+        "title": "Avdan {best_rank} {best_catch} çıktı!",
+        "description": "> Kullanıcı: <@{userid}> bir {best_rank} {best_catch} yakaladı.",
+        "content": "",
+        "color": "#5B0B74",
+        "thumbnail": "{animal_image_url}",
+        "author_name": "",
+        "author_image": "",
+        "footer": ""
+    },
+    "on_multiple_hunt_catch": {
+        "title": "{username} avdan birden fazla pet yakaladı!",
+        "description": "Kullanıcı: <@{userid}> şu petleri yakaladı:\n> {hunt_caught_emojis}\n-# En iyi yakalama: {best_rank} {best_catch}",
+        "content": "",
+        "color": "#5B0B74",
+        "thumbnail": "",
+        "author_name": "",
+        "author_image": "",
+        "footer": ""
+    },
+    "on_command_send": {
+        "title": "",
+        "description": "",
+        "content": "",
+        "color": "#646669",
+        "thumbnail": "",
+        "author_name": "",
+        "author_image": "",
+        "footer": "[{current_time}] {username} - {command_send}"
+    },
+    "on_reaction_search": {
+        "title": "Aranan İfade Bulundu - {username}",
+        "description": "**Eşleşenler**: {matched_terms}\n**Kanal**: <#{channel_id}>\n**Mesaj**: [Mesaja Git]({message_url})\n**İçerik**: {message_preview}",
+        "content": "",
+        "color": "#5865F2",
+        "thumbnail": "",
+        "author_name": "ridOWO",
+        "author_image": "https://i.imgur.com/6zeCgXo.png",
+        "footer": "[{current_time}] Reaction Search"
+    },
+    "on_unknown_pet": {
+        "title": "Özel Pet Yakalandı ({pet_types}) - {username}",
+        "description": "**Kullanıcı**: <@{userid}>\n**Türler**: {pet_types}\n**Emojiler**: {unknown_emojis}\n**Ham satır**: {message_line}",
+        "content": "",
+        "color": "#FFD43B",
+        "thumbnail": "{emoji_image_url}",
+        "author_name": "ridOWO",
+        "author_image": "https://i.imgur.com/6zeCgXo.png",
+        "footer": "[{current_time}] S / CP / Özel Pet Algılama"
+    },
+    "on_channel_message_alert": {
+        "title": "Kanalda Mesaj Algılandı - {username}",
+        "description": "**Yazan**: {author_name} (`{author_id}`)\n**Kanal**: <#{channel_id}>\n**Mesaj**: [Mesaja Git]({message_url})\n**İçerik**: {message_preview}",
+        "content": "",
+        "color": "#E03131",
+        "thumbnail": "",
+        "author_name": "ridOWO",
+        "author_image": "https://i.imgur.com/6zeCgXo.png",
+        "footer": "[{current_time}] Kanal Mesaj Uyarısı"
+    },
+    "on_mention_alert": {
+        "title": "Biri Seni Etiketledi - {username}",
+        "description": "**Yazan**: {author_name} (`{author_id}`)\n**Kanal**: <#{channel_id}>\n**Mesaj**: [Mesaja Git]({message_url})\n**İçerik**: {message_preview}",
+        "content": "",
+        "color": "#CF5319",
+        "thumbnail": "",
+        "author_name": "ridOWO",
+        "author_image": "https://i.imgur.com/6zeCgXo.png",
+        "footer": "[{current_time}] Etiket (Mention) Uyarısı"
+    },
+    "on_event_search": {
+        "title": "Etkinlik Emojisi Bulundu - {username}",
+        "description": "**Eşleşenler**: {matched_emojis}\n**Kanal**: <#{channel_id}>\n**Yazan**: {author_name}\n**Mesaj**: [Mesaja Git]({message_url})\n**İçerik**: {message_preview}",
+        "content": "",
+        "color": "#52B179",
+        "thumbnail": "",
+        "author_name": "ridOWO",
+        "author_image": "https://i.imgur.com/6zeCgXo.png",
+        "footer": "[{current_time}] Event Search"
+    },
+    "on_nick_search": {
+        "title": "İsim/Nick Algılandı - {username}",
+        "description": "**Eşleşen**: {matched_nicks}\n**Yazan**: {author_name} (`{author_id}`)\n**Kanal**: <#{channel_id}>\n**Mesaj**: [Mesaja Git]({message_url})\n**İçerik**: {message_preview}",
+        "content": "",
+        "color": "#CF5319",
+        "thumbnail": "",
+        "author_name": "ridOWO",
+        "author_image": "https://i.imgur.com/6zeCgXo.png",
+        "footer": "[{current_time}] Nick Search Uyarısı"
+    },
+    "on_command_info": {
+        "title": "{info_title}",
+        "description": "{info_body}",
+        "content": "",
+        "color": "#5865F2",
+        "thumbnail": "",
+        "author_name": "ridOWO",
+        "author_image": "https://i.imgur.com/6zeCgXo.png",
+        "footer": "[{current_time}] {username}"
+    }
+}

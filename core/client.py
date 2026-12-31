@@ -1,3 +1,4 @@
+from utils.i18n import t
 # This file is part of owo-dusk.
 #
 # Copyright (c) 2024-present EchoQuill
@@ -239,14 +240,14 @@ class MyClient(commands.Bot):
         if sleep_obj.should_sleep():
             await self.ch.set_stat(False)
             sleep_time = sleep_obj.get_sleep_time()
-            await self.log(f"{sleep_time} saniye uyunuyor", "#87af87")
+            await self.log(t("runtime.sleep_start", s=sleep_time), "#87af87")
             await asyncio.sleep(sleep_time)
             await self.ch.set_stat(True)
-            await self.log("Uyku süresi bitti!", "#87af87")
+            await self.log(t("runtime.sleep_end"), "#87af87")
 
     @tasks.loop(seconds=7)
     async def safety_check_loop(self):
-        if not self.session:
+        if not self.session or not owo_dusk_api:
             return
         timeout = aiohttp.ClientTimeout(total=10)
         try:
@@ -260,7 +261,7 @@ class MyClient(commands.Bot):
                 latest_version = await resp.json()
         except Exception as e:
             await self.log(
-                f"Safety check request failed, will retry next cycle: {e}",
+                t("runtime.safety_fail", err=e),
                 "#5c0018",
             )
             return
@@ -274,7 +275,7 @@ class MyClient(commands.Bot):
                 latest_version["version"], safety_check["version"]
             ):
                 await self.log(
-                    f"please update to: v{latest_version['version']} to continue using ridOWO!",
+                    t("runtime.update_needed", ver=latest_version["version"]),
                     "#33245e",
                 )
 
@@ -303,7 +304,7 @@ class MyClient(commands.Bot):
 
         if "core.cogs.captcha" not in self.extensions:
             await self.log(
-                "Error - Failed to load captcha extension,\nStopping code!!", "#c25560"
+                t("runtime.captcha_ext_fail"), "#c25560"
             )
             os._exit(0)
 
@@ -582,7 +583,8 @@ class MyClient(commands.Bot):
         misspelled = False
         if self.settings_dict.misspell.enabled:
             misspelled = self.settings_dict.misspell.should_misspell()
-            msg = misspell_word(message)
+            if misspelled:
+                msg = misspell_word(message)
             # left off here!
 
         """
@@ -601,7 +603,7 @@ class MyClient(commands.Bot):
             lineno = frame_info.lineno
             if not disable_log:
                 await self.log(
-                    f"Ran: {msg}",
+                    t("runtime.ran", msg=msg),
                     color if color else "#5432a8",
                     lineno=lineno,
                     filename=filename,
@@ -610,7 +612,7 @@ class MyClient(commands.Bot):
                 await self.ch.set_stat(False)
                 time = self.calculate_correction_time(message)
                 await self.log(
-                    f"correcting: {msg} -> {message} in {time}s",
+                    t("runtime.correcting", old=msg, new=message, t=time),
                     "#422052",
                     lineno=lineno,
                     filename=filename,
@@ -634,7 +636,7 @@ class MyClient(commands.Bot):
             if command.name == msg:
                 await self.wait_until_ready()
                 await command(**kwargs)
-                await self.log(f"Ran: /{msg}", color if color else "#5432a8")
+                await self.log(t("runtime.ran_slash", msg=msg), color if color else "#5432a8")
 
     def calc_time(self):
         pst_timezone = pytz.timezone("US/Pacific")  # gets timezone
@@ -762,8 +764,8 @@ class MyClient(commands.Bot):
         )
 
         syst.system.print_box(
-            f"-Loaded {self.username}[*].".center(syst.system.console_width - 2),
-            "bold royal_blue1 ",
+            t("startup.loaded", username=self.username).center(syst.system.console_width - 2),
+            "bold gold1",
         )
         list_user_ids.append(self.user.id)
 
@@ -777,19 +779,19 @@ class MyClient(commands.Bot):
                 self.cm = await self.fetch_channel(self.channel_id)
             except discord.NotFound:
                 await self.log(
-                    f"Hata - {self.channel_id} ID'li kanal bulunamadı.",
+                    t("runtime.ch_not_found", cid=self.channel_id),
                     "#c25560",
                 )
                 return
             except discord.Forbidden:
                 await self.log(
-                    f"Botun {self.channel_id} kanalına erişim izni yok.",
+                    t("runtime.ch_no_perm", cid=self.channel_id),
                     "#c25560",
                 )
                 return
             except discord.HTTPException as e:
                 await self.log(
-                    f"{self.channel_id} kanalı alınamadı: {e}", "#c25560"
+                    t("runtime.ch_fetch_fail", cid=self.channel_id, err=e), "#c25560"
                 )
                 return
 

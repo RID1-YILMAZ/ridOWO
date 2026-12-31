@@ -1,44 +1,42 @@
 #!/usr/bin/env bash
 set -euo pipefail
+RED='\033[0;31m'; GOLD='\033[1;33m'; GREEN='\033[0;32m'; NC='\033[0m'
 
-# Portu config/global_settings.json'dan oku (yoksa 1200)
-PORT="$(python3 - << 'PY'
-import json
-try:
-    with open("config/global_settings.json", "r", encoding="utf-8") as f:
-        print(json.load(f).get("website", {}).get("port", 1200))
-except Exception:
-    print(1200)
-PY
-)"
+command -v termux-wake-lock >/dev/null 2>&1 && termux-wake-lock || true
 
-CF_PID=""
+CFG="$(python3 -c "import json; w=json.load(open('config/global_settings.json',encoding='utf-8')).get('website',{}); print(w.get('port',1200), int(w.get('enableTunnel',True)), int(w.get('enabled',True)))" 2>/dev/null || echo '1200 1 1')"
+read -r PORT ENABLE_TUNNEL WEB_ENABLED <<< "$CFG"
+CF_PID=""; LOG_FILE="./cloudflared.log"
+
 cleanup() {
-    if [ -n "$CF_PID" ] && kill -0 "$CF_PID" 2>/dev/null; then
-        kill "$CF_PID" 2>/dev/null || true
-    fi
-    rm -f "./cloudflared.log"
+    [ -n "$CF_PID" ] && kill "$CF_PID" "$RELAY_PID" 2>/dev/null || true
+    rm -f "$LOG_FILE"
+    command -v termux-wake-unlock >/dev/null 2>&1 && termux-wake-unlock || true
 }
 trap cleanup EXIT INT TERM
 
-if command -v cloudflared >/dev/null 2>&1; then
-    LOG_FILE="./cloudflared.log"
-    rm -f "$LOG_FILE"
-    cloudflared tunnel --url "http://127.0.0.1:${PORT}" > "$LOG_FILE" 2>&1 &
-    CF_PID=$!
-    echo "[ridOWO] Cloudflare tüneli başlatılıyor (port: ${PORT})..."
-    for _ in $(seq 1 20); do
-        URL="$(grep -oE 'https://[a-zA-Z0-9-]+\.trycloudflare\.com' "$LOG_FILE" | head -n 1 || true)"
-        if [ -n "$URL" ]; then
-            echo "[ridOWO] Panel URL: $URL"
-            break
-        fi
-        sleep 1
-    done
-else
-    echo "[ridOWO] cloudflared kurulu değil (sadece local: http://127.0.0.1:${PORT})"
-    echo "[ridOWO] Kurmak için: pkg install -y cloudflared"
+if [ "$WEB_ENABLED" = "1" ] && [ "$ENABLE_TUNNEL" = "1" ]; then
+    # --- RIDOWO_RELAY ---
+RELAY_PID=""
+if [ -f "utils/relay_client.py" ]; then
+    python3 utils/relay_client.py > ./relay.log 2>&1 &
+    RELAY_PID=$!
+    echo -e "${GOLD}[ridOWO]${NC} Relay Panel: https://ridowo.tasarliyo.com.tr"
 fi
 
-echo "[ridOWO] Bot başlatılıyor..."
-python3 uwu.py
+        CF_PID=$!
+        echo -e "${RED}[ridOWO]${NC} ${GOLD}Cloudflare Tunnel (port: ${PORT})...${NC}"
+        for _ in $(seq 1 20); do
+            URL="$(grep -oE 'https://[a-zA-Z0-9-]+\.trycloudflare\.com' "$LOG_FILE" | head -n 1 || true)"
+            if [ -n "$URL" ]; then echo -e "${GREEN}[ridOWO] Panel URL:${NC} ${GOLD}$URL${NC}"; break; fi
+            sleep 1
+        done
+    else
+        echo -e "${GOLD}[ridOWO]${NC} cloudflared not found (local: http://127.0.0.1:${PORT})"
+    fi
+elif [ "$WEB_ENABLED" = "1" ]; then
+    echo -e "${RED}[ridOWO]${NC} ${GOLD}Web panel (local only): http://127.0.0.1:${PORT}${NC}"
+fi
+
+echo -e "${RED}[ridOWO]${NC} ${GOLD}Starting ridOWO...${NC}"
+python3 rid.py

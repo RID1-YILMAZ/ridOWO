@@ -1,32 +1,27 @@
 {% extends "base.html" %}
-{% block title %}Loglar — OwO-Dusk Panel{% endblock %}
+{% block title %}{{ t('web.nav_logs') }} — ridOWO{% endblock %}
 {% block content %}
-<h1 class="page-title">Canlı Loglar</h1>
-<p class="page-sub">Her 3 saniyede bir otomatik yenilenir.</p>
+<h1 class="page-title">{{ t('web.logs_title') }}</h1>
+<p class="page-sub">{{ t('web.logs_sub') }}</p>
 <div class="card">
   <div class="row" style="margin-bottom:10px;">
-    <input id="log-q" placeholder="Loglarda filtrele... (ör: pray, etiket, eventsearch)" oninput="renderLogs()" style="flex:1;">
-    <button class="btn sm secondary" onclick="fetchLogs()">Yenile</button>
+    <input id="log-q" placeholder="{{ t('web.logs_search_ph') }}" oninput="renderLogs()" style="flex:1; min-width:160px;">
+    <button class="btn sm secondary" id="btn-pause" onclick="togglePause()">⏸️ {{ t('web.logs_pause') }}</button>
+    <button class="btn sm secondary" onclick="fetchLogs()">🔄 {{ t('web.logs_refresh') }}</button>
+    <button class="btn sm danger" onclick="clearLogs()">🗑️ {{ t('web.logs_clear') }}</button>
   </div>
-  <div class="log-box" id="log-box">Yükleniyor...</div>
+  <div id="log-box" style="max-height:60vh; overflow-y:auto; display:flex; flex-direction:column; gap:6px;">{{ t('web.logs_loading') }}</div>
 </div>
 {% endblock %}
-{% block scripts %}
-<script>
-let allLogs = [];
-function renderLogs() {
-  const q = document.getElementById("log-q").value.trim().toLowerCase();
-  const lines = allLogs.filter(l => !q || String(l).toLowerCase().includes(q));
-  const box = document.getElementById("log-box");
-  box.innerHTML = lines.map(l => `<div class="log-line">${String(l).replace(/</g, "&lt;")}</div>`).join("") || '<span class="stat-label">Log yok</span>';
-  box.scrollTop = box.scrollHeight;
-}
-async function fetchLogs() {
-  const r = await api("/api/logs");
-  allLogs = r.logs || [];
-  renderLogs();
-}
-fetchLogs();
-setInterval(fetchLogs, 3000);
-</script>
-{% endblock %}
+{% block scripts %}<script>
+const I={ps:{{ t('web.logs_pause')|tojson }},rs:{{ t('web.logs_resume')|tojson }},cl:{{ t('web.logs_cleared')|tojson }},em:{{ t('web.logs_empty')|tojson }}};
+let allLogs=[],paused=false;
+function cleanText(raw){const d=document.createElement("div");d.innerHTML=String(raw||"");return (d.textContent||d.innerText||"").replace(/\s+/g," ").trim();}
+function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");}
+function tagOf(t){const l=t.toLowerCase();if(l.includes("captcha")||l.includes("ban")||l.includes("hata")||l.includes("error"))return["#ef4444","HATA"];if(l.includes("uyarı")||l.includes("etiket")||l.includes("nicksearch"))return["#f59e0b","UYARI"];if(l.includes("pray")||l.includes("curse"))return["#a855f7","PRAY"];if(l.includes("gönderildi")||l.includes("ran:"))return["#22c55e","KOMUT"];return["#64748b","BİLGİ"];}
+function togglePause(){paused=!paused;document.getElementById("btn-pause").textContent=paused?`▶️ ${I.rs}`:`⏸️ ${I.ps}`;}
+async function clearLogs(){await api("/api/logs/clear",{method:"POST"});allLogs=[];renderLogs();showToast(I.cl);}
+function renderLogs(){const q=document.getElementById("log-q").value.trim().toLowerCase(),out=[];for(const e of allLogs){const txt=cleanText(typeof e==="object"&&e?(e.message||e.content||JSON.stringify(e)):e);if(!txt)continue;if(q&&!txt.toLowerCase().includes(q))continue;const m=txt.match(/^\[(\d{2}:\d{2}:\d{2})\]\s*(.*)$/);const ts=m?m[1]:"",body=m?m[2]:txt;const[col,lbl]=tagOf(body);out.push(`<div style="background:rgba(255,255,255,.04);border-left:3px solid ${col};padding:8px 10px;border-radius:8px;font-size:13px;word-break:break-word;">${ts?`<span style="opacity:.65;margin-right:6px;">${esc(ts)}</span>`:""}<span style="background:${col};color:#fff;font-size:10px;padding:2px 6px;border-radius:6px;margin-right:6px;font-weight:700;">${lbl}</span>${esc(body)}</div>`);}const box=document.getElementById("log-box");box.innerHTML=out.join("")||`<div class="stat-label">${I.em}</div>`;if(!paused)box.scrollTop=box.scrollHeight;}
+async function fetchLogs(){if(paused)return;const r=await api("/api/logs");allLogs=r.logs||[];renderLogs();}
+fetchLogs();setInterval(fetchLogs,3000);
+</script>{% endblock %}

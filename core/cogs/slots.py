@@ -1,3 +1,4 @@
+from utils.i18n import t
 # This file is part of owo-dusk.
 #
 # Copyright (c) 2024-present EchoQuill
@@ -92,11 +93,11 @@ class Slots(BaseCog):
                 if not self.gamble_flags["goal_reached"]:
                     self.gamble_flags["goal_reached"] = True
                     await self.bot.log(
-                        f"goal reached - {self.bot.stats.gain_or_lose}/{goal_settings.amount}, stopping slots!",
+                        t("games.goal_reached", cur=self.bot.stats.gain_or_lose, target=goal_settings.amount, game="slots"),
                         "#4a270c",
                     )
                     notify(
-                        f"goal reached - {self.bot.stats.gain_or_lose}/{goal_settings.amount}, stopping slots!",
+                        t("games.goal_reached", cur=self.bot.stats.gain_or_lose, target=goal_settings.amount, game="slots"),
                         "Slots - Goal reached",
                     )
 
@@ -113,11 +114,11 @@ class Slots(BaseCog):
                 if not self.gamble_flags["no_balance"]:
                     self.gamble_flags["no_balance"] = True
                     await self.bot.log(
-                        f"Amount to gamble next ({amount_to_gamble}) exceeds bot balance ({self.bot.stats.balance}), stopping slots!",
+                        t("games.exceeds_balance", amt=amount_to_gamble, bal=self.bot.stats.balance, game="slots"),
                         "#4a270c",
                     )
                     notify(
-                        f"Amount to gamble next ({amount_to_gamble}) exceeds bot balance ({self.bot.stats.balance}), stopping slots!",
+                        t("games.exceeds_balance", amt=amount_to_gamble, bal=self.bot.stats.balance, game="slots"),
                         "Slots - Insufficient balance",
                     )
 
@@ -125,7 +126,7 @@ class Slots(BaseCog):
                 return await self.start_slots()
             elif self.gamble_flags["no_balance"]:
                 await self.bot.log(
-                    f"Balance regained! ({self.bot.stats.balance}) - restarting slots!",
+                    t("games.balance_regained", bal=self.bot.stats.balance, game="slots"),
                     "#4a270c",
                 )
                 self.gamble_flags["no_balance"] = False
@@ -136,11 +137,11 @@ class Slots(BaseCog):
                 if not self.gamble_flags["amount_exceeded"]:
                     self.gamble_flags["amount_exceeded"] = True
                     await self.bot.log(
-                        f"Alloted value ({allottedAmount}) exceeded, stopping slots!",
+                        t("games.allotted_exceeded", amt=allottedAmount, game="slots"),
                         "#4a270c",
                     )
                     notify(
-                        f"Alloted value ({allottedAmount}) exceeded, stopping slots!",
+                        t("games.allotted_exceeded", amt=allottedAmount, game="slots"),
                         "Slots - Alloted value exceeded",
                     )
 
@@ -151,11 +152,11 @@ class Slots(BaseCog):
 
             if amount_to_gamble > 250000:
                 await self.bot.log(
-                    f"Value to gamble ({amount_to_gamble}) exceeded 250k threshold, stopping slots!",
+                    t("games.threshold_exceeded", amt=amount_to_gamble, game="slots"),
                     "#4a270c",
                 )
                 notify(
-                    f"Value to gamble ({amount_to_gamble}) exceeded 250k threshold, stopping slots!",
+                    t("games.threshold_exceeded", amt=amount_to_gamble, game="slots"),
                     "Slots - Exceeded 250k limit",
                 )
                 self.exceeded_max_amount = True
@@ -164,7 +165,7 @@ class Slots(BaseCog):
                 await self.bot.ch.put_queue(self.cmd)
 
         except Exception as e:
-            await self.bot.log(f"Error - {e}, During slots start_slots()", "#c25560")
+            await self.bot.log(t("games.err", err=e, game="slots", fn="start_slots"), "#c25560")
 
     @commands.Cog.listener()
     async def on_message_edit(self, before, after):
@@ -191,7 +192,7 @@ class Slots(BaseCog):
 
                 self.turns_lost += 1
                 await self.bot.log(
-                    f"lost {match} in slots, net profit - {self.bot.stats.gain_or_lose}",
+                    t("games.lost", amt=match, game="slots", net=self.bot.stats.gain_or_lose),
                     "#993f3f",
                 )
                 await self.start_slots()
@@ -202,7 +203,7 @@ class Slots(BaseCog):
                     and "and won" in after.content.lower()
                 ):
                     """Didn't lose case but earned nothing"""
-                    await self.bot.log("didn't win or lose slots", "#ffafaf")
+                    await self.bot.log(t("games.draw", game="slots"), "#ffafaf")
                     await self.start_slots()
 
                 elif "and won" in after.content.lower():
@@ -220,7 +221,7 @@ class Slots(BaseCog):
 
                     self.turns_lost = 0
                     await self.bot.log(
-                        f"won {won_match} in slots, net profit - {self.bot.stats.gain_or_lose}",
+                        t("games.won", amt=won_match, game="slots", net=self.bot.stats.gain_or_lose),
                         "#536448",
                     )
                     await self.start_slots()

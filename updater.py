@@ -1,3 +1,4 @@
+from utils.i18n import t
 # This file is part of owo-dusk.
 #
 # Copyright (c) 2024-present EchoQuill
@@ -23,6 +24,7 @@ CONFIG_FILES = [
     "config/settings.json",
     "config/global_settings.json",
     "config/misc.json",
+    "config/web_users.json",
 ]
 
 prev_config = {}
@@ -113,7 +115,7 @@ def merge_custom_user_settings():
                 with open(user_path, "w", encoding="utf-8") as out:
                     json.dump(merged_data, out, indent=4)
             except Exception as e:
-                console.log(f"[red]Failed to merge {filename}: {e}")
+                console.log(f"[red]{t('misc.upd_merge_fail', file=filename, err=e)}")
 
 
 def pull_latest_changes_git():

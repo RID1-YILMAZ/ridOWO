@@ -1,3 +1,4 @@
+from utils.i18n import t
 # This file is part of owo-dusk.
 #
 # Copyright (c) 2024-present EchoQuill
@@ -48,10 +49,10 @@ class captchaClient:
             return int(data.get("balance", 0)) if data.get("errorId") == 0 else 0
 
         except requests.exceptions.Timeout:
-            print("[YesCaptcha Error] Request timed out after 10 seconds")
+            print(t("misc.yc_timeout"))
             return 0
         except requests.exceptions.RequestException as e:
-            print(f"[YesCaptcha Error] HTTP request failed: {e}")
+            print(t("misc.yc_http_fail", err=e))
             return 0
         except Exception as e:
             print(f"[YesCaptcha Error] Unexpected error: {e}")
@@ -90,7 +91,7 @@ class captchaClient:
                     )
 
         except (asyncio.TimeoutError, TimeoutError):
-            print("[YesCaptcha Error] Request timed out after 10 seconds")
+            print(t("misc.yc_timeout"))
         except aiohttp.ClientError as e:
             print(f"[YesCaptcha Error] Network connection issue: {e}")
         except Exception as e:

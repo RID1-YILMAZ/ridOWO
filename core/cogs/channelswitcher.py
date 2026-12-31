@@ -1,3 +1,4 @@
+from utils.i18n import t
 # This file is part of owo-dusk.
 #
 # Copyright (c) 2024-present EchoQuill
@@ -42,9 +43,9 @@ class ChannelSwitcher(BaseCog):
         status, resp = await self.change_channel()
 
         if not status:
-            await self.bot.log(f"Error - {resp}", "#c25560")
+            await self.bot.log(t("modules.cs_err", resp=resp), "#c25560")
         else:
-            await self.bot.log(f"Channel switcher: {resp}", "#9dc3f5")
+            await self.bot.log(t("modules.cs_msg", resp=resp), "#9dc3f5")
 
     async def handle_webhook(self, new_channel):
         if not (
@@ -91,7 +92,7 @@ class ChannelSwitcher(BaseCog):
                         )
                 except Exception as e:
                     await self.bot.log(
-                        f"Error - Failed to fetch channel with id {channel_id}: {e}",
+                        t("modules.cs_fetch_fail", cid=channel_id, err=e),
                         "#c25560",
                     )
 
@@ -105,7 +106,7 @@ class ChannelSwitcher(BaseCog):
         ):
             if not self.bot.danger_settings_dict["allow_custom_channels"]:
                 await self.bot.log(
-                    "Channel switcher has some risks. For that reason, it needs to be manually allowed from `ridOWO/config/danger.toml` file. Please give that file a read!",
+                    t("modules.cs_danger"),
                     "#e6e65a",
                 )
             try:

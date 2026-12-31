@@ -1,52 +1,297 @@
 {% extends "base.html" %}
-{% block title %}Config — OwO-Dusk Panel{% endblock %}
+{% block title %}Ayarlar — ridOWO{% endblock %}
 {% block content %}
-<h1 class="page-title">Config Editörü</h1>
-<p class="page-sub">Tüm <code>config/settings.json</code> ayarlarını filtrele, düzenle ve kalıcı kaydet.</p>
+<h1 class="page-title">Ayarlar</h1>
+<p class="page-sub">Her özellik kendi kutusunda; ince ayarlar <b>Detaylı Ayarlar</b> altında kapalı durur.</p>
 
-<div class="card">
-  <input id="cfg-q" placeholder="Ara... (ör: hunt, gamble, pray, gems, boss)" oninput="loadCfg()">
+<div class="card" style="margin-bottom:14px;">
+  <div class="row" style="flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center;">
+    <input id="cfg-search" placeholder="Ayar ara (ör. gem, trait, coinflip, sleep)..." style="flex:1;min-width:190px;" oninput="renderAll()">
+    <div class="row" style="gap:6px;">
+      <button class="btn sm secondary" onclick="exportCfg()">Dışa Aktar</button>
+      <label class="btn sm secondary" style="cursor:pointer;margin:0;">İçe Aktar<input type="file" accept=".json" style="display:none;" onchange="importCfg(this)"></label>
+    </div>
+  </div>
 </div>
 
-<div class="card" id="cfg-list"></div>
+<div id="cfg-root" class="stack"></div>
 {% endblock %}
 {% block scripts %}
 <script>
-async function loadCfg() {
-  const q = encodeURIComponent(document.getElementById("cfg-q").value.trim());
-  const r = await api(`/api/config?q=${q}`);
-  const box = document.getElementById("cfg-list");
-  if (!r.items.length) {
-    box.innerHTML = '<span class="stat-label">Eşleşen ayar bulunamadı.</span>';
-    return;
+let CFG_MAP = {};
+
+const GROUPS = [
+  {
+    id: "hunt", title: "Avlanma & Savaş",
+    main: [
+      ["commands.hunt.enabled", "Otomatik Hunt", "Otomatik avlanır.", "bool"],
+      ["commands.hunt.useShortForm", "Kısa Hunt (wh)", "'owo hunt' yerine 'wh' yazar.", "bool"],
+      ["commands.hunt.cooldown", "Hunt Süresi (sn)", "[min,max] saniye aralığı.", "json"],
+      ["commands.battle.enabled", "Otomatik Battle", "Otomatik savaşır.", "bool"],
+      ["commands.battle.useShortForm", "Kısa Battle (wb)", "'owo battle' yerine 'wb' yazar.", "bool"],
+      ["commands.battle.cooldown", "Battle Süresi (sn)", "[min,max] saniye aralığı.", "json"],
+    ],
+    detail: [
+      ["commands.battle.showStreakInConsole", "Streak'i Konsolda Göster", "Savaş serisini loglarda yazar.", "bool"],
+      ["commands.battle.notifyStreakLoss", "Streak Kaybı Bildirimi", "Seri bozulunca uyarır.", "bool"],
+      ["commands.owo.enabled", "Otomatik OwO", "XP/para için 'owo' yazar.", "bool"],
+      ["commands.owo.prioritise", "OwO Önceliği", "Sırada öne alır.", "bool"],
+      ["commands.owo.cooldown", "OwO Süresi (sn)", "[min,max] saniye.", "json"],
+      ["commands.lvlGrind.enabled", "Level Grind", "XP için rastgele mesaj atar.", "bool"],
+      ["commands.lvlGrind.cooldown", "Level Grind Süresi", "[min,max] saniye.", "json"],
+      ["commands.lvlGrind.useQuoteInstead", "Alıntı Kullan", "Rastgele yazı yerine alıntı atar.", "bool"],
+      ["commands.lvlGrind.minLengthForRandomString", "Min Yazı Uzunluğu", "En az karakter.", "num"],
+      ["commands.lvlGrind.maxLengthForRandomString", "Max Yazı Uzunluğu", "En fazla karakter.", "num"],
+    ]
+  },
+  {
+    id: "pray", title: "Pray / Curse",
+    main: [
+      ["commands.pray.enabled", "Otomatik Pray", "Düzenli pray atar.", "bool"],
+      ["commands.curse.enabled", "Otomatik Curse", "Düzenli curse atar.", "bool"],
+      ["commands.pray.cooldown", "Pray Süresi (sn)", "[min,max] saniye.", "json"],
+      ["commands.curse.cooldown", "Curse Süresi (sn)", "[min,max] saniye.", "json"],
+    ],
+    detail: [
+      ["commands.pray.userid", "Pray Hedef ID'leri", "JSON liste, ör. [123456]", "json"],
+      ["commands.pray.pingUser", "Pray Ping At", "Hedefi etiketler.", "bool"],
+      ["commands.pray.customChannel.enabled", "Pray Özel Kanal", "Belirli kanalda atar.", "bool"],
+      ["commands.pray.customChannel.channelId", "Pray Kanal ID", "Kanal numarası.", "num"],
+      ["commands.pray.count", "Pray Sayaç", "Başarılı atışları sayar.", "bool"],
+      ["commands.curse.userid", "Curse Hedef ID'leri", "JSON liste, ör. [123456]", "json"],
+      ["commands.curse.pingUser", "Curse Ping At", "Hedefi etiketler.", "bool"],
+      ["commands.curse.customChannel.enabled", "Curse Özel Kanal", "Belirli kanalda atar.", "bool"],
+      ["commands.curse.customChannel.channelId", "Curse Kanal ID", "Kanal numarası.", "num"],
+      ["commands.curse.count", "Curse Sayaç", "Başarılı atışları sayar.", "bool"],
+    ]
+  },
+  {
+    id: "gamble", title: "Kumar (Coinflip, Slots, Blackjack)",
+    main: [
+      ["gamble.allottedAmount", "Ayrılan Bütçe", "Maksimum toplam kumar bütçesi.", "num"],
+      ["gamble.coinflip.enabled", "Coinflip (Yazı-Tura)", "Otomatik yazı-tura oynar.", "bool"],
+      ["gamble.slots.enabled", "Slots", "Otomatik slot oynar.", "bool"],
+      ["gamble.blackjack.enabled", "Blackjack", "Otomatik blackjack oynar.", "bool"],
+    ],
+    detail: [
+      ["gamble.goalSystem.enabled", "Hedef Sistemi", "Hedef paraya ulaşınca durur.", "bool"],
+      ["gamble.goalSystem.amount", "Hedef Miktar", "Durulacak cowoncy hedefi.", "num"],
+      ["gamble.coinflip.startValue", "CF Başlangıç Bahsi", "İlk bahis miktarı.", "num"],
+      ["gamble.coinflip.multiplierOnLose", "CF Kayıp Çarpanı", "Kayıpta bahis çarpanı.", "num"],
+      ["gamble.coinflip.cooldown", "CF Süresi (sn)", "[min,max] saniye.", "json"],
+      ["gamble.coinflip.options.heads", "CF Yazı (Heads)", "Heads seçsin mi?", "bool"],
+      ["gamble.coinflip.options.tails", "CF Tura (Tails)", "Tails seçsin mi?", "bool"],
+      ["gamble.slots.startValue", "Slots Başlangıç", "İlk bahis miktarı.", "num"],
+      ["gamble.slots.multiplierOnLose", "Slots Çarpanı", "Kayıpta çarpan.", "num"],
+      ["gamble.slots.cooldown", "Slots Süresi (sn)", "[min,max] saniye.", "json"],
+      ["gamble.blackjack.startValue", "BJ Başlangıç", "İlk bahis miktarı.", "num"],
+      ["gamble.blackjack.multiplierOnLose", "BJ Çarpanı", "Kayıpta çarpan.", "num"],
+      ["gamble.blackjack.cooldown", "BJ Süresi (sn)", "[min,max] saniye.", "json"],
+    ]
+  },
+  {
+    id: "huntbot", title: "HuntBot & Geliştirme",
+    main: [
+      ["commands.autoHuntBot.enabled", "Otomatik HuntBot", "HuntBot'u başlatır ve şifresini çözer.", "bool"],
+      ["commands.autoHuntBot.cashToSpend", "HuntBot Bütçesi", "Her gönderimde harcanacak maksimum cowoncy.", "num"],
+      ["commands.autoHuntBot.upgrader.enabled", "Otomatik Özellik Yükseltme", "Trait'leri otomatik yükseltir.", "bool"],
+    ],
+    detail: [
+      ["commands.autoHuntBot.upgrader.sleeptime", "Yükseltme Arası (sn)", "[min,max] saniye.", "json"],
+      ["commands.autoHuntBot.upgrader.traits.efficiency", "Trait: Efficiency", "Verimlilik yükselt.", "bool"],
+      ["commands.autoHuntBot.upgrader.traits.duration", "Trait: Duration", "Süre yükselt.", "bool"],
+      ["commands.autoHuntBot.upgrader.traits.cost", "Trait: Cost", "Maliyet düşürme yükselt.", "bool"],
+      ["commands.autoHuntBot.upgrader.traits.gain", "Trait: Gain", "Kazanç yükselt.", "bool"],
+      ["commands.autoHuntBot.upgrader.traits.exp", "Trait: Exp", "XP yükselt.", "bool"],
+      ["commands.autoHuntBot.upgrader.traits.radar", "Trait: Radar", "Radar yükselt.", "bool"],
+      ["commands.autoHuntBot.upgrader.weights.efficiency", "Ağırlık: Efficiency", "Öncelik puanı.", "num"],
+      ["commands.autoHuntBot.upgrader.weights.duration", "Ağırlık: Duration", "Öncelik puanı.", "num"],
+      ["commands.autoHuntBot.upgrader.weights.cost", "Ağırlık: Cost", "Öncelik puanı.", "num"],
+      ["commands.autoHuntBot.upgrader.weights.gain", "Ağırlık: Gain", "Öncelik puanı.", "num"],
+      ["commands.autoHuntBot.upgrader.weights.exp", "Ağırlık: Exp", "Öncelik puanı.", "num"],
+      ["commands.autoHuntBot.upgrader.weights.radar", "Ağırlık: Radar", "Öncelik puanı.", "num"],
+    ]
+  },
+  {
+    id: "gems", title: "Gem, Lootbox & Crate",
+    main: [
+      ["autoUse.gems.enabled", "Otomatik Gem Kullan", "Gem bitince yenisini takar.", "bool"],
+      ["autoUse.autoLootbox", "Otomatik Lootbox Aç", "Lootbox'ları açar.", "bool"],
+      ["autoUse.autoCrate", "Otomatik Crate Aç", "Weapon crate'leri açar.", "bool"],
+    ],
+    detail: [
+      ["autoUse.gems.order.lowestToHighest", "Düşükten Yükseğe", "Önce common gem kullanır.", "bool"],
+      ["autoUse.gems.dynamicSpecialGemUsage", "Dinamik Special Gem", "Gerektiğinde special kullanır.", "bool"],
+      ["autoUse.gems.disableHuntIfNoGems", "Gem Yoksa Hunt Durdur", "Gemsiz hunt yapmaz.", "bool"],
+      ["autoUse.gems.gemsToUse.huntGem", "Tür: Hunt Gem", "Hunting gem kullan.", "bool"],
+      ["autoUse.gems.gemsToUse.empoweredGem", "Tür: Empowered Gem", "Empowered gem kullan.", "bool"],
+      ["autoUse.gems.gemsToUse.luckyGem", "Tür: Lucky Gem", "Lucky gem kullan.", "bool"],
+      ["autoUse.gems.gemsToUse.specialGem", "Tür: Special Gem", "Special gem kullan.", "bool"],
+      ["autoUse.gems.tiers.common", "Tier: Common", "Common kullan.", "bool"],
+      ["autoUse.gems.tiers.uncommon", "Tier: Uncommon", "Uncommon kullan.", "bool"],
+      ["autoUse.gems.tiers.rare", "Tier: Rare", "Rare kullan.", "bool"],
+      ["autoUse.gems.tiers.epic", "Tier: Epic", "Epic kullan.", "bool"],
+      ["autoUse.gems.tiers.mythical", "Tier: Mythical", "Mythical kullan.", "bool"],
+      ["autoUse.gems.tiers.legendary", "Tier: Legendary", "Legendary kullan.", "bool"],
+      ["autoUse.gems.tiers.fabled", "Tier: Fabled", "Fabled kullan.", "bool"],
+    ]
+  },
+  {
+    id: "econ", title: "Günlük, Ekonomi & Satış",
+    main: [
+      ["autoDaily", "Otomatik Daily", "Günlük ödülü alır.", "bool"],
+      ["claimMail", "Otomatik Mail Al", "Gelen postaları toplar.", "bool"],
+      ["cashCheck", "Bakiye Kontrolü", "Cowoncy bakiyesini otomatik okur.", "bool"],
+      ["animal.sell.enabled", "Otomatik Hayvan Sat", "Seçili nadirlikleri satar.", "bool"],
+      ["animal.sac.enabled", "Otomatik Kurban (Sac)", "Seçili nadirlikleri kurban eder.", "bool"],
+    ],
+    detail: [
+      ["animal.cooldown", "Hayvan İşlem Süresi", "[min,max] saniye.", "json"],
+      ["commands.lottery.enabled", "Otomatik Lottery", "Loto oynar.", "bool"],
+      ["commands.lottery.amount", "Lottery Miktarı", "Yatırılacak miktar.", "num"],
+      ["commands.cookie.enabled", "Otomatik Cookie", "Günlük kurabiye atar.", "bool"],
+      ["commands.cookie.userid", "Cookie Hedef ID", "Kullanıcı ID.", "str"],
+      ["commands.cookie.pingUser", "Cookie Ping", "Hedefi etiketler.", "bool"],
+      ["commands.shop.enabled", "Otomatik Shop (Yüzük)", "Yüzük satın alır.", "bool"],
+      ["commands.shop.cooldown", "Shop Süresi (sn)", "[min,max] saniye.", "json"],
+      ["commands.shop.itemsToBuy.commonRing", "Common Ring", "Satın al.", "bool"],
+      ["commands.shop.itemsToBuy.uncommonRing", "Uncommon Ring", "Satın al.", "bool"],
+      ["commands.shop.itemsToBuy.rareRing", "Rare Ring", "Satın al.", "bool"],
+      ["commands.shop.itemsToBuy.epicRing", "Epic Ring", "Satın al.", "bool"],
+      ["commands.shop.itemsToBuy.mythicalRing", "Mythical Ring", "Satın al.", "bool"],
+      ["commands.shop.itemsToBuy.legendaryRing", "Legendary Ring", "Satın al.", "bool"],
+      ["commands.shop.itemsToBuy.fabledRing", "Fabled Ring", "Satın al.", "bool"],
+      ...["common","uncommon","rare","epic","special","mythical","gem","legendary","fabled","hidden","distorted"].map(r => [`animal.sell.rarity.${r}`, `Sat: ${r}`, "Bu nadirliği sat.", "bool"]),
+      ...["common","uncommon","rare","epic","special","mythical","gem","legendary","fabled","hidden","distorted"].map(r => [`animal.sac.rarity.${r}`, `Sac: ${r}`, "Bu nadirliği kurban et.", "bool"]),
+    ]
+  },
+  {
+    id: "events", title: "Boss, Giveaway, Quest & Diğerleri",
+    main: [
+      ["bossBattle.enabled", "Otomatik Boss Battle", "Boss savaşlarına katılır.", "bool"],
+      ["giveawayJoiner.enabled", "Otomatik Giveaway", "Çekilişlere katılır.", "bool"],
+      ["autoQuest.enabled", "Otomatik Quest", "Görevleri takip edip tamamlar.", "bool"],
+    ],
+    detail: [
+      ["bossBattle.joinChancePercent", "Boss Katılma (%)", "Yüzde ihtimal.", "num"],
+      ["bossBattle.joinAllGuilds", "Tüm Sunucularda Katıl", "Her sunucuda dener.", "bool"],
+      ["bossBattle.guildJoinRules.ignoreGuildIds", "Boss Hariç Sunucular", "JSON liste.", "json"],
+      ["bossBattle.guildJoinRules.onlyJoinGuildIds", "Boss Sadece Sunucular", "JSON liste.", "json"],
+      ["giveawayJoiner.channelsToJoin", "Giveaway Kanalları", "JSON kanal ID listesi.", "json"],
+      ["giveawayJoiner.cooldown", "Giveaway Süresi", "[min,max] saniye.", "json"],
+      ["giveawayJoiner.messageRangeToCheck", "Kontrol Mesaj Sayısı", "Son kaç mesaj taranacak.", "num"],
+      ["autoQuest.helpChannel.postInHelpChannel", "Yardım Kanalına Yaz", "Quest için yardım ister.", "bool"],
+      ["autoQuest.helpChannel.channelId", "Quest Yardım Kanalı", "Kanal ID.", "num"],
+      ["autoQuest.enableCommandsToCompleteQuest", "Görev İçin Komut Aç", "Eksik komutları geçici açar.", "bool"],
+      ["autoQuest.helpOthers", "Başkalarına Yardım Et", "Başkalarının quest'ine yardım eder.", "bool"],
+      ["autoQuest.checkCooldown", "Quest Kontrol Süresi", "[min,max] saniye.", "json"],
+      ["commands.pup.enabled", "Otomatik Pup", "Pup komutu.", "bool"],
+      ["commands.piku.enabled", "Otomatik Piku", "Piku komutu.", "bool"],
+      ["commands.run.enabled", "Otomatik Run", "Run komutu.", "bool"],
+      ["commands.army.enabled", "Otomatik Army", "Army komutu.", "bool"],
+    ]
+  },
+  {
+    id: "safety", title: "Güvenlik, Mola & Sistem",
+    main: [
+      ["sleep.enabled", "Rastgele Mola (Anti-Ban)", "Ara sıra kısa mola verir.", "bool"],
+      ["sleep.frequencyPercentage", "Mola İhtimali (%)", "Kontrol başına yüzde.", "num"],
+      ["misspell.enabled", "Yazım Hatası Simülasyonu", "Bazen bilerek yanlış yazıp düzeltir.", "bool"],
+      ["misspell.frequencyPercentage", "Yazım Hatası Oranı (%)", "Gerçek yüzde ihtimali (düzeltildi).", "num"],
+    ],
+    detail: [
+      ["sleep.checkTime", "Mola Kontrol Aralığı", "[min,max] dk/sn.", "json"],
+      ["sleep.sleepTime", "Mola Süresi (sn)", "[min,max] saniye.", "json"],
+      ["misspell.baseDelay", "Düzeltme Gecikmesi", "[min,max] saniye.", "json"],
+      ["misspell.errorRectificationTimePerLetter", "Harf Başına Düzeltme", "[min,max] saniye.", "json"],
+      ["setprefix", "OwO Ön Eki (Prefix)", "Ör. w veya owo", "str"],
+      ["useSlashCommands", "Slash (/) Komut Kullan", "Mesaj yerine / komutu kullanır.", "bool"],
+      ["defaultCooldowns.commandHandler.betweenCommands", "Komutlar Arası Süre", "[min,max] saniye.", "json"],
+      ["defaultCooldowns.commandHandler.beforeReaddingToQueue", "Kuyruğa Dönüş Süresi", "Saniye.", "num"],
+      ["defaultCooldowns.captchaRestart", "Captcha Sonrası Bekleme", "[min,max] saniye.", "json"],
+      ["defaultCooldowns.reactionBot.huntAndBattle", "ReactionBot: Hunt/Battle", "Oto tepki.", "bool"],
+      ["defaultCooldowns.reactionBot.owo", "ReactionBot: OwO", "Oto tepki.", "bool"],
+      ["defaultCooldowns.reactionBot.prayAndCurse", "ReactionBot: Pray/Curse", "Oto tepki.", "bool"],
+      ["defaultCooldowns.reactionBot.cooldown", "ReactionBot Süresi", "[min,max] saniye.", "json"],
+    ]
   }
-  box.innerHTML = r.items.map(it => {
-    if (it.type === "bool") {
-      return `<div class="cfg-item">
-        <span class="cfg-key">${it.key}</span>
-        <div class="cfg-ctrl">
-          <button class="btn sm ${it.value ? 'ok' : 'secondary'}" onclick='setCfg(${JSON.stringify(it.key)}, ${!it.value})'>${it.value ? "AÇIK" : "KAPALI"}</button>
-        </div>
-      </div>`;
-    }
-    const valStr = typeof it.value === "object" ? JSON.stringify(it.value) : String(it.value);
-    const inputId = "in_" + btoa(it.key).replace(/=/g, "");
-    return `<div class="cfg-item">
-      <span class="cfg-key">${it.key}</span>
-      <div class="cfg-ctrl">
-        <input id="${inputId}" value='${valStr.replace(/'/g, "&#39;")}'>
-        <button class="btn sm" onclick='saveInput(${JSON.stringify(it.key)}, "${inputId}")'>Kaydet</button>
-      </div>
+];
+
+function rowHtml(item) {
+  const [key, label, desc, type] = item;
+  const val = CFG_MAP[key];
+  if (val === undefined) return "";
+  const id = "cfg_" + key.replace(/[^a-zA-Z0-9]/g, "_");
+  if (type === "bool") {
+    const on = !!val;
+    return `<div class="row" style="justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border);">
+      <div><div style="font-weight:600;font-size:14px;">${label}</div><div class="stat-label">${desc}</div></div>
+      <button class="btn sm ${on ? "" : "secondary"}" onclick="saveKey('${key}', ${!on}, 'bool')">${on ? "AÇIK" : "KAPALI"}</button>
     </div>`;
-  }).join("");
+  }
+  const strVal = type === "json" ? JSON.stringify(val) : String(val);
+  return `<div class="stack" style="gap:4px;padding:8px 0;border-bottom:1px solid var(--border);">
+    <div><div style="font-weight:600;font-size:14px;">${label}</div><div class="stat-label">${desc}</div></div>
+    <div class="row" style="gap:6px;">
+      <input id="${id}" value='${strVal.replace(/'/g,"&#39;")}' style="flex:1;">
+      <button class="btn sm" onclick="saveInput('${key}','${id}','${type}')">Kaydet</button>
+    </div>
+  </div>`;
 }
-async function setCfg(key, value) {
+
+function renderAll() {
+  const q = (document.getElementById("cfg-search").value || "").trim().toLowerCase();
+  const root = document.getElementById("cfg-root");
+  root.innerHTML = GROUPS.map(g => {
+    const mRows = g.main.filter(it => !q || (it[0]+it[1]+it[2]).toLowerCase().includes(q)).map(rowHtml).join("");
+    const dRows = g.detail.filter(it => !q || (it[0]+it[1]+it[2]).toLowerCase().includes(q)).map(rowHtml).join("");
+    if (!mRows && !dRows) return "";
+    const detailBlock = dRows ? `<details ${q ? "open" : ""} style="margin-top:10px;background:var(--surface-2);border:1px solid var(--border);border-radius:10px;padding:8px 12px;">
+      <summary style="cursor:pointer;font-weight:600;font-size:13px;color:var(--text-muted);">Detaylı Ayarlar</summary>
+      <div style="margin-top:6px;">${dRows}</div>
+    </details>` : "";
+    return `<details class="card" ${q ? "open" : ""}>
+      <summary style="cursor:pointer;font-weight:700;font-size:15px;">${g.title}</summary>
+      <div style="margin-top:8px;">${mRows}${detailBlock}</div>
+    </details>`;
+  }).join("") || '<div class="card stat-label">Eşleşen ayar bulunamadı.</div>';
+}
+
+async function loadCfg() {
+  const r = await api("/api/config");
+  CFG_MAP = {};
+  (r.items || []).forEach(it => { CFG_MAP[it.key] = it.value; });
+  renderAll();
+}
+async function saveKey(key, value, type) {
   await api("/api/config", { method: "POST", body: JSON.stringify({ key, value }) });
-  showToast(`${key} kaydedildi`);
-  loadCfg();
+  CFG_MAP[key] = value;
+  showToast("Kaydedildi");
+  renderAll();
 }
-async function saveInput(key, id) {
-  await setCfg(key, document.getElementById(id).value);
+async function saveInput(key, elId, type) {
+  const raw = document.getElementById(elId).value.trim();
+  let val = raw;
+  try {
+    if (type === "num") val = raw.includes(".") ? parseFloat(raw) : parseInt(raw, 10);
+    else if (type === "json") val = JSON.parse(raw);
+  } catch (e) { return showToast("Geçersiz biçim!"); }
+  await saveKey(key, val, type);
+}
+async function exportCfg() {
+  location.href = "/api/config/export";
+}
+async function importCfg(inp) {
+  const file = inp.files?.[0];
+  if (!file) return;
+  const txt = await file.text();
+  try {
+    const parsed = JSON.parse(txt);
+    await api("/api/config/import", { method: "POST", body: JSON.stringify(parsed) });
+    showToast("Ayarlar içe aktarıldı");
+    loadCfg();
+  } catch(e) { showToast("Geçersiz JSON dosyası"); }
+  inp.value = "";
 }
 loadCfg();
 </script>

@@ -1,3 +1,4 @@
+from utils.i18n import t
 # This file is part of owo-dusk.
 #
 # Copyright (c) 2024-present EchoQuill
@@ -87,11 +88,11 @@ class Coinflip(BaseCog):
                 if not self.gamble_flags["goal_reached"]:
                     self.gamble_flags["goal_reached"] = True
                     await self.bot.log(
-                        f"goal reached - {self.bot.stats.gain_or_lose}/{goal_system.amount}, stopping coinflip!",
+                        t("games.goal_reached", cur=self.bot.stats.gain_or_lose, target=goal_system.amount, game="coinflip"),
                         "#4a270c",
                     )
                     notify(
-                        f"goal reached - {self.bot.stats.gain_or_lose}/{goal_system.amount}, stopping coinflip!",
+                        t("games.goal_reached", cur=self.bot.stats.gain_or_lose, target=goal_system.amount, game="coinflip"),
                         "Coinflip - Goal reached",
                     )
 
@@ -108,11 +109,11 @@ class Coinflip(BaseCog):
                 if not self.gamble_flags["no_balance"]:
                     self.gamble_flags["no_balance"] = True
                     await self.bot.log(
-                        f"Amount to gamble next ({amount_to_gamble}) exceeds bot balance ({self.bot.stats.balance}), stopping coinflip!",
+                        t("games.exceeds_balance", amt=amount_to_gamble, bal=self.bot.stats.balance, game="coinflip"),
                         "#4a270c",
                     )
                     notify(
-                        f"Amount to gamble next ({amount_to_gamble}) exceeds bot balance ({self.bot.stats.balance}), stopping coinflip!",
+                        t("games.exceeds_balance", amt=amount_to_gamble, bal=self.bot.stats.balance, game="coinflip"),
                         "Coinflip - Insufficient balance",
                     )
 
@@ -120,7 +121,7 @@ class Coinflip(BaseCog):
                 return await self.start_cf()
             elif self.gamble_flags["no_balance"]:
                 await self.bot.log(
-                    f"Balance regained! ({self.bot.stats.balance}) - restarting coinflip!",
+                    t("games.balance_regained", bal=self.bot.stats.balance, game="coinflip"),
                     "#4a270c",
                 )
                 self.gamble_flags["no_balance"] = False
@@ -131,7 +132,7 @@ class Coinflip(BaseCog):
                 if not self.gamble_flags["amount_exceeded"]:
                     self.gamble_flags["amount_exceeded"] = True
                     await self.bot.log(
-                        f"Allotted value ({allottedAmount}) exceeded, stopping coinflip!",
+                        t("games.allotted_exceeded", amt=allottedAmount, game="coinflip"),
                         "#4a270c",
                     )
                     notify(
@@ -146,11 +147,11 @@ class Coinflip(BaseCog):
 
             if amount_to_gamble > 250000:
                 await self.bot.log(
-                    f"Value to gamble ({amount_to_gamble}) exceeded 250k threshold, stopping coinflip!",
+                    t("games.threshold_exceeded", amt=amount_to_gamble, game="coinflip"),
                     "#4a270c",
                 )
                 notify(
-                    f"Value to gamble ({amount_to_gamble}) exceeded 250k threshold, stopping coinflip!",
+                    t("games.threshold_exceeded", amt=amount_to_gamble, game="coinflip"),
                     "Coinflip - Exceeded 250k limit",
                 )
                 self.exceeded_max_amount = True
@@ -165,7 +166,7 @@ class Coinflip(BaseCog):
                 await self.bot.ch.put_queue(self.cmd)
 
         except Exception as e:
-            await self.bot.log(f"Error - {e}, During coinflip start_cf()", "#c25560")
+            await self.bot.log(t("games.err", err=e, game="coinflip", fn="start_cf"), "#c25560")
 
     @commands.Cog.listener()
     async def on_message_edit(self, before, after):
@@ -193,7 +194,7 @@ class Coinflip(BaseCog):
                     self.bot.stats.gain_or_lose -= match
 
                     await self.bot.log(
-                        f"lost {match} in cf, net profit - {self.bot.stats.gain_or_lose}",
+                        t("games.lost", amt=match, game="coinflip", net=self.bot.stats.gain_or_lose),
                         "#993f3f",
                     )
                     await self.start_cf()
@@ -212,14 +213,14 @@ class Coinflip(BaseCog):
                     self.bot.stats.gain_or_lose += profit
 
                     await self.bot.log(
-                        f"won {won_match} in cf, net profit - {self.bot.stats.gain_or_lose}",
+                        t("games.won", amt=won_match, game="coinflip", net=self.bot.stats.gain_or_lose),
                         "#536448",
                     )
                     await self.start_cf()
                     self.bot.db.update_gamble_db("wins")
             except Exception as e:
                 await self.bot.log(
-                    f"Error - {e}, During coinflip on_message_edit()", "#c25560"
+                    t("games.err", err=e, game="coinflip", fn="on_message_edit"), "#c25560"
                 )
 
 

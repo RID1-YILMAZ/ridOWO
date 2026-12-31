@@ -1,3 +1,4 @@
+from utils.i18n import t
 # This file is part of owo-dusk.
 #
 # Copyright (c) 2024-present EchoQuill
@@ -107,7 +108,7 @@ class Mail(BaseCog):
                         # Unread mail detected!
                         await self.bot.ch.set_stat(False)
                         await self.bot.log(
-                            "Mail(s) detected! Attempting to claim..", "#4c9d9e"
+                            t("misc.mail_detected"), "#4c9d9e"
                         )
                         if component.buttons[0].custom_id == "show_mail":
                             channel = await self.bot.fetch_channel(message.channel_id)

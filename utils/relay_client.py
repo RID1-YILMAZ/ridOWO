@@ -1,0 +1,84 @@
+import asyncio
+import base64
+import json
+import os
+import secrets
+import sys
+import aiohttp
+
+CONF_FILE = os.path.join("utils", "data", "relay.json")
+
+def load_or_create_conf():
+    os.makedirs(os.path.dirname(CONF_FILE), exist_ok=True)
+    if os.path.isfile(CONF_FILE):
+        with open(CONF_FILE, "r", encoding="utf-8") as f:
+            data = json.load(f)
+    else:
+        data = {}
+    if not data.get("device_key") or len(data["device_key"]) < 16:
+        data["device_key"] = secrets.token_hex(24)
+    data.setdefault("relay_url", "wss://ridowo.tasarliyo.com.tr/_relay/ws")
+    data.setdefault("username", "by_egoist")
+    data.setdefault("local_port", 1200)
+    with open(CONF_FILE, "w", encoding="utf-8") as f:
+        json.dump(data, f, indent=2)
+    return data
+
+async def forward_local(session, port, msg):
+    method = msg.get("method", "GET")
+    path = msg.get("path", "/")
+    headers = {
+        k: v for k, v in (msg.get("headers") or {}).items()
+        if k.lower() not in ("host", "content-length", "accept-encoding")
+    }
+    body = base64.b64decode(msg.get("body_b64") or "")
+    url = f"http://127.0.0.1:{port}{path}"
+    try:
+        async with session.request(method, url, headers=headers, data=body or None, allow_redirects=False) as resp:
+            raw = await resp.read()
+            out_headers = {}
+            for k, v in resp.headers.items():
+                lk = k.lower()
+                if lk in ("transfer-encoding", "content-encoding", "content-length"):
+                    continue
+                out_headers[k] = v
+            return {
+                "id": msg["id"],
+                "status": resp.status,
+                "headers": out_headers,
+                "body_b64": base64.b64encode(raw).decode("ascii"),
+            }
+    except Exception as e:
+        return {
+            "id": msg["id"],
+            "status": 502,
+            "headers": {"Content-Type": "text/plain; charset=utf-8"},
+            "body_b64": base64.b64encode(f"Local Flask hatasi: {e}".encode("utf-8")).decode("ascii"),
+        }
+
+async def run_relay():
+    cfg = load_or_create_conf()
+    if len(sys.argv) > 1 and sys.argv[1].strip():
+        cfg["username"] = sys.argv[1].strip().lower()
+        with open(CONF_FILE, "w", encoding="utf-8") as f:
+            json.dump(cfg, f, indent=2)
+    ws_url = f"{cfg['relay_url']}?user={cfg['username']}&key={cfg['device_key']}"
+    port = int(cfg.get("local_port", 1200))
+    print(f"[ridOWO Relay] Kullanici: {cfg['username']} -> https://ridowo.tasarliyo.com.tr", flush=True)
+
+    async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=25)) as http_sess:
+        while True:
+            try:
+                async with http_sess.ws_connect(ws_url, heartbeat=25) as ws:
+                    print("[ridOWO Relay] Baglandi!", flush=True)
+                    async for frame in ws:
+                        if frame.type == aiohttp.WSMsgType.TEXT:
+                            msg = json.loads(frame.data)
+                            res = await forward_local(http_sess, port, msg)
+                            await ws.send_json(res)
+            except Exception as e:
+                print(f"[ridOWO Relay] Baglanti koptu ({e}), 3 sn sonra tekrar...", flush=True)
+                await asyncio.sleep(3)
+
+if __name__ == "__main__":
+    asyncio.run(run_relay())

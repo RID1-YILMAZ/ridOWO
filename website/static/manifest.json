@@ -1,0 +1,9 @@
+{
+  "name": "ridOWO Panel",
+  "short_name": "ridOWO",
+  "description": "ridOWO control panel and live monitor",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0f0709",
+  "theme_color": "#ef4444"
+}

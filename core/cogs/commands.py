@@ -1,3 +1,4 @@
+from utils.i18n import t
 # This file is part of owo-dusk.
 #
 # Copyright (c) 2024-present EchoQuill
@@ -97,7 +98,7 @@ class Commands(BaseCog):
                     channel = await self.bot.fetch_channel(custom_channel_id)
                 except Exception as e:
                     await self.bot.log(
-                        f"Error - Failed to fetch channel with id {custom_channel_id}: {e}",
+                        t("misc.ch_fetch_err", cid=custom_channel_id, err=e),
                         "#c25560",
                     )
 
@@ -148,7 +149,7 @@ class Commands(BaseCog):
 
         except Exception as e:
             await self.bot.log(
-                f"Error - send_commands() loop: {e}. {cmd.get('cmd_name', None)}",
+                t("misc.cmd_loop_err", err=e, cmd=cmd.get("cmd_name", None)),
                 "#c25560",
             )
             await self.sleep_between_commands(cnf.betweenCommands)

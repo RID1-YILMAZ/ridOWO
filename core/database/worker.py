@@ -1,3 +1,4 @@
+from utils.i18n import t
 # This file is part of owo-dusk.
 #
 # Copyright (c) 2024-present EchoQuill
@@ -73,7 +74,7 @@ class databaseWorker:
                             await db.execute("RELEASE SAVEPOINT save;")
                             succeeded.append(f)
                         except Exception as e:
-                            print(f"Database Error (statement): {e}")
+                            print(t("misc.db_stmt_err", err=e))
                             await db.execute("ROLLBACK TO SAVEPOINT save;")
                             if f is not None and not f.cancelled():
                                 f.set_exception(e)
@@ -85,7 +86,7 @@ class databaseWorker:
                         if f is not None and not f.cancelled():
                             f.set_result(True)
                 except Exception as e:
-                    print(f"Database Error (commit): {e}")
+                    print(t("misc.db_commit_err", err=e))
                     for f in succeeded:
                         if f is not None and not f.cancelled():
                             f.set_exception(e)

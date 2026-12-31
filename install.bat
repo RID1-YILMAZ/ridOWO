@@ -126,14 +126,14 @@ echo.
 if defined OWO_INSTALLER_SKIP_LAUNCH (
     echo [i] OWO_INSTALLER_SKIP_LAUNCH is set - skipping the app launch.
 ) else (
-    "%PY_CMD%" uwu.py
+    "%PY_CMD%" rid.py
 )
 
 :: re-run command
 echo.
 echo -------------------------------------------------------
 echo  To run ridOWO again next time, open CMD and run:
-echo    cd "%INSTALL_DIR%" ^&^& "%PY_CMD%" uwu.py
+echo    cd "%INSTALL_DIR%" ^&^& "%PY_CMD%" rid.py
 echo -------------------------------------------------------
 echo.
 pause

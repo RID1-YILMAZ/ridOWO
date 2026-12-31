@@ -1,3 +1,4 @@
+from utils.i18n import t
 # This file is part of owo-dusk.
 #
 # Copyright (c) 2024-present EchoQuill
@@ -167,7 +168,7 @@ class Huntbot(BaseCog):
                     message.attachments[0].url, self.bot.session
                 )
                 await self.bot.log(
-                    "HuntBot şifresi alındı, çözülmeye çalışılıyor!", "#afaf87"
+                    t("modules.hb_pwd_got"), "#afaf87"
                 )
                 await self.send_ah(
                     timeToSleep=self.bot.settings_dict.cooldowns.briefCooldown,
@@ -178,7 +179,7 @@ class Huntbot(BaseCog):
                     int(re.findall(password_reset_regex, message.content)[0]) * 60
                 )
                 await self.bot.log(
-                    f"HuntBot şifrede takıldı, {total_seconds_hb}s sonra tekrar denenecek",
+                    t("modules.hb_pwd_retry", s=total_seconds_hb),
                     "#afaf87",
                 )
                 await self.send_ah(timeToSleep=total_seconds_hb)
@@ -193,7 +194,7 @@ class Huntbot(BaseCog):
                     elif unit == "D":
                         total_seconds_hb += int(amount) * 86400
                 await self.bot.log(
-                    f"HuntBot {total_seconds_hb}s sonra dönecek", "#afaf87"
+                    t("modules.hb_return_in", s=total_seconds_hb), "#afaf87"
                 )
                 await self.send_ah(timeToSleep=total_seconds_hb)
 
@@ -239,7 +240,7 @@ class Huntbot(BaseCog):
                                 elif unit == "D":
                                     total_seconds_hb += int(amount) * 86400
                             await self.bot.log(
-                                f"HuntBot {total_seconds_hb}s sonra dönecek",
+                                t("modules.hb_return_in", s=total_seconds_hb),
                                 "#afaf87",
                             )
                             await self.send_ah(timeToSleep=total_seconds_hb)
@@ -251,7 +252,7 @@ class Huntbot(BaseCog):
                             no_cash_arg=False,
                         )
                         await self.bot.log(
-                            "huntbot back! sending next huntbot command.", "#afaf87"
+                            t("modules.hb_back"), "#afaf87"
                         )
 
 

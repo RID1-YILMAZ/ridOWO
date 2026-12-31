@@ -1,39 +1,71 @@
 {% extends "base.html" %}
-{% block title %}Hesap — OwO-Dusk Panel{% endblock %}
+{% block title %}{{ t('web.nav_account') }} — ridOWO{% endblock %}
 {% block content %}
-<h1 class="page-title">Hesap Ayarları</h1>
-<p class="page-sub">Panel giriş kullanıcı adını veya şifreni değiştir.</p>
+<h1 class="page-title">{{ t('web.acc_title') }}</h1>
+<p class="page-sub">{{ t('web.acc_sub') }}</p>
 
-<div class="card" style="max-width:440px;">
-  <div class="stack">
-    <div>
-      <div class="stat-label">Mevcut Şifre</div>
-      <input id="a-old" type="password" placeholder="••••••••">
-    </div>
-    <div>
-      <div class="stat-label">Yeni Kullanıcı Adı</div>
-      <input id="a-user" value="{{ current_user }}">
-    </div>
-    <div>
-      <div class="stat-label">Yeni Şifre (boş bırakırsan değişmez)</div>
-      <input id="a-new" type="password" placeholder="En az 4 karakter">
-    </div>
-    <button class="btn" onclick="saveAcc()">Bilgileri Güncelle</button>
+<div class="card"><div class="stack">
+  <h3>🎨 {% if current_lang == 'tr' %}Görünüm & Tema{% else %}Appearance & Theme{% endif %}</h3>
+  <div class="row" style="gap:8px; flex-wrap:wrap;">
+    <button class="btn sm secondary" id="md-dark" onclick="pickMode('dark')">🌙 {% if current_lang == 'tr' %}Koyu Mod{% else %}Dark Mode{% endif %}</button>
+    <button class="btn sm secondary" id="md-light" onclick="pickMode('light')">☀️ {% if current_lang == 'tr' %}Açık Mod{% else %}Light Mode{% endif %}</button>
   </div>
+  <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(110px, 1fr)); gap:8px; margin-top:4px;">
+    <button class="btn sm secondary" onclick="pickTheme('crimson')">🔴 Crimson</button>
+    <button class="btn sm secondary" onclick="pickTheme('purple')">🟣 {% if current_lang == 'tr' %}Mor{% else %}Purple{% endif %}</button>
+    <button class="btn sm secondary" onclick="pickTheme('midnight')">🔵 Midnight</button>
+    <button class="btn sm secondary" onclick="pickTheme('emerald')">🟢 Emerald</button>
+    <button class="btn sm secondary" onclick="pickTheme('amber')">🟡 Amber</button>
+    <button class="btn sm secondary" onclick="pickTheme('carbon')">⚪ Carbon</button>
+  </div>
+  <details style="margin-top:6px;">
+    <summary style="cursor:pointer; font-size:13px; font-weight:600;">✨ {% if current_lang == 'tr' %}Kendi Temanı Oluştur{% else %}Custom Theme Builder{% endif %}</summary>
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:8px;">
+      <label style="font-size:12px;">{% if current_lang == 'tr' %}Arka Plan{% else %}Background{% endif %}<input id="ct-bg" type="color" value="#0f0709" oninput="prevCT()" style="width:100%;height:36px;"></label>
+      <label style="font-size:12px;">{% if current_lang == 'tr' %}Kart{% else %}Surface{% endif %}<input id="ct-sf" type="color" value="#1a0d11" oninput="prevCT()" style="width:100%;height:36px;"></label>
+      <label style="font-size:12px;">{% if current_lang == 'tr' %}Vurgu 1{% else %}Accent 1{% endif %}<input id="ct-ac" type="color" value="#ef4444" oninput="prevCT()" style="width:100%;height:36px;"></label>
+      <label style="font-size:12px;">{% if current_lang == 'tr' %}Vurgu 2{% else %}Accent 2{% endif %}<input id="ct-a2" type="color" value="#f59e0b" oninput="prevCT()" style="width:100%;height:36px;"></label>
+      <label style="font-size:12px; grid-column:span 2;">{% if current_lang == 'tr' %}Yazı{% else %}Text{% endif %}<input id="ct-tx" type="color" value="#fef2f2" oninput="prevCT()" style="width:100%;height:36px;"></label>
+    </div>
+    <div class="row" style="gap:8px; margin-top:8px;">
+      <button class="btn sm" onclick="saveCT()">{% if current_lang == 'tr' %}Kaydet{% else %}Save{% endif %}</button>
+      <button class="btn sm secondary" onclick="pickTheme('crimson')">{% if current_lang == 'tr' %}Sıfırla{% else %}Reset{% endif %}</button>
+    </div>
+  </details>
+</div></div>
+
+<div class="card" style="margin-top:14px;"><div class="stack">
+  <h3>🔐 {% if current_lang == 'tr' %}Panel Giriş Bilgileri{% else %}Panel Credentials{% endif %}</h3>
+  <input id="a-old" type="password" placeholder="{{ t('web.acc_old_pw') }}">
+  <input id="a-user" value="{{ current_user }}" placeholder="{{ t('web.acc_new_user') }}">
+  <input id="a-new" type="password" placeholder="{{ t('web.acc_new_pw_ph') }}">
+  <button class="btn" onclick="saveAcc()">{{ t('web.acc_save_btn') }}</button>
+</div></div>
+
+<div class="card" style="margin-top:14px;"><div class="stack">
+  <h3>➕ {% if current_lang == 'tr' %}Ek Discord Hesabı Ekle{% else %}Add Discord Account{% endif %}</h3>
+  <input id="nt-tok" type="password" placeholder="Discord Token">
+  <input id="nt-ch" placeholder="{% if current_lang == 'tr' %}Kanal ID{% else %}Channel ID{% endif %}">
+  <button class="btn secondary" onclick="addToken()">{% if current_lang == 'tr' %}Hesabı Ekle{% else %}Add Account{% endif %}</button>
+</div></div>
+
+<div class="card">
+  <h3>Güvenlik & Giriş Geçmişi</h3>
+  <div class="row" style="margin-bottom:10px;">
+    <button class="btn sm danger" onclick="logoutAll()">Tüm Oturumları Kapat</button>
+  </div>
+  <div id="sec-history" class="stack" style="font-size:12px;"></div>
 </div>
+
 {% endblock %}
-{% block scripts %}
-<script>
-async function saveAcc() {
-  const r = await api("/api/account", { method: "POST", body: JSON.stringify({
-    old_password: document.getElementById("a-old").value,
-    new_username: document.getElementById("a-user").value.trim(),
-    new_password: document.getElementById("a-new").value,
-  })});
-  showToast(`Güncellendi: @${r.username}`);
-  document.getElementById("a-old").value = "";
-  document.getElementById("a-new").value = "";
-  setTimeout(() => location.reload(), 900);
-}
-</script>
-{% endblock %}
+{% block scripts %}<script>
+const TR = {{ (current_lang == 'tr')|tojson }};
+function pickMode(m){setModeV2(m);document.getElementById("md-dark").className="btn sm "+(m==="dark"?"":"secondary");document.getElementById("md-light").className="btn sm "+(m==="light"?"":"secondary");}
+function pickTheme(t){setThemeV2(t);showToast(TR?"Tema: "+t:"Theme: "+t);}
+function _ct(){return{bg:document.getElementById("ct-bg").value,surface:document.getElementById("ct-sf").value,accent:document.getElementById("ct-ac").value,accent2:document.getElementById("ct-a2").value,text:document.getElementById("ct-tx").value};}
+function prevCT(){try{localStorage.setItem("ridowo_custom_theme",JSON.stringify(_ct()));}catch(e){}setThemeV2("custom");}
+function saveCT(){prevCT();showToast(TR?"Özel tema kaydedildi":"Custom theme saved");}
+async function saveAcc(){const r=await api("/api/account",{method:"POST",body:JSON.stringify({old_password:document.getElementById("a-old").value,new_username:document.getElementById("a-user").value.trim(),new_password:document.getElementById("a-new").value})});showToast("@"+r.username);setTimeout(()=>location.reload(),800);}
+async function addToken(){const r=await api("/api/accounts/add",{method:"POST",body:JSON.stringify({token:document.getElementById("nt-tok").value.trim(),channel_id:document.getElementById("nt-ch").value.trim()})});showToast(r.message||r.error||"OK");if(r.ok){document.getElementById("nt-tok").value="";document.getElementById("nt-ch").value="";}}
+pickMode(localStorage.getItem("ridowo_mode")||"dark");
+</script>{% endblock %}

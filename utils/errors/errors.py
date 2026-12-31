@@ -1,3 +1,4 @@
+from utils.i18n import t
 # This file is part of owo-dusk.
 #
 # Copyright (c) 2024-present EchoQuill
@@ -140,15 +141,15 @@ def _log_error_image(path):
     url = catbox.upload_file(path)
     if url:
         console.print(
-            "Oh no.. An error was detected but don't worry!\n"
-            f"Error File: [magenta]'{url}'[/magenta] ⇨ [dim]{path}[/dim]\n"
+            "{t('errors.detected')}\n"
+            f"{t('errors.error_file', path='')}[magenta]'{url}'[/magenta] ⇨ [dim]{path}[/dim]\n"
             "Please share the catbox URL in ridOWO to recieve help if needed"
         )
     else:
         console.print(
-            "Oh no.. An error was detected but don't worry!\n"
-            f"Error File: [magenta]{path}[/magenta]\n"
-            "Please share the image file in ridOWO from the path mentioned above to recieve help if needed"
+            "{t('errors.detected')}\n"
+            f"{t('errors.error_file', path='')}[magenta]{path}[/magenta]\n"
+            "{t('errors.share_help')}"
         )
 
 

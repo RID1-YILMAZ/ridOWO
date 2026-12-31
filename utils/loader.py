@@ -20,7 +20,11 @@ with open("config/global_settings.json", "r", encoding="utf-8") as config_file:
         json.load(config_file)
     )
 
-with open("config/webhookContent.json", "r", encoding="utf-8") as config_file:
+import os as _os
+from utils.i18n import get_language as _get_lang
+_wh_lang = f"config/webhookContent.{_get_lang()}.json"
+_wh_path = _wh_lang if _os.path.isfile(_wh_lang) else "config/webhookContent.json"
+with open(_wh_path, "r", encoding="utf-8") as config_file:
     webhook_data_dict = json.load(config_file)
 
 

@@ -1,3 +1,4 @@
+from utils.i18n import t
 # This file is part of owo-dusk.
 #
 # Copyright (c) 2024-present EchoQuill
@@ -113,7 +114,7 @@ class CommandHandler:
             if cmd_data["id"] != "customcommand":
                 # Ensure command already in queue is not readded to prevent spam
                 await self.client.log(
-                    f"Error - command with id: {cmd_data['id']} already in queue, being attempted to be added back.",
+                    t("misc.queue_dup", cid=cmd_data["id"]),
                     "#c25560",
                 )
                 return

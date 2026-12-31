@@ -1,28 +1,25 @@
-# Secrets & Tokens
+# --- Gizli dosyalar ve hesap verileri ---
 tokens.txt
 .env
-.env.*
-*.key
-utils/data/web_secret.key
-
-# Kisisel ayarlar ve calisma verileri
 config/web_users.json
 config/global_settings.json
 config/settings.json
 config/captcha.toml
-utils/data/*.sqlite*
-utils/data/loner.json
-utils/data/eventsearch.json
-utils/data/nicksearch.json
-utils/data/rsearch.json
-utils/data/pray_curse_counts.json
-utils/data/weekly_runtime.json
+!config/*.example.json
 
-# Loglar ve onbellek
+# --- Calisma zamani verileri ve loglar ---
+utils/data/*.json
+utils/data/*.key
+utils/data/*.sqlite
+utils/data/*.sqlite3
+utils/data/*.db
 cloudflared.log
+relay.log
 *.log
+error.svg
 __pycache__/
 *.pyc
-*.pyo
-.venv/
-venv/
+.DS_Store
+
+# --- Dil dosyalari repoda kalsin ---
+!utils/locales/*.json

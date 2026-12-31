@@ -1,3 +1,4 @@
+from utils.i18n import t
 # This file is part of owo-dusk.
 #
 # Copyright (c) 2024-present EchoQuill
@@ -62,11 +63,11 @@ async def solveImageCaptcha(captcha_url, letter_count, session):
                 large_array = np.array(large_image)
 
             else:
-                print("Failed to fetch a valid image.")
+                print(t("misc.img_fetch_fail"))
                 return ""
 
     except Exception as e:
-        print(f"Error fetching the captcha image: {e}")
+        print(t("misc.img_fetch_err", err=e))
         return ""
 
     img = large_array

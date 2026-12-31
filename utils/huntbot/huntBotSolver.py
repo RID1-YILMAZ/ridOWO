@@ -1,3 +1,4 @@
+from utils.i18n import t
 # This file includes code originally authored by realphandat.
 # Note: the below source has been deleted previously
 # Source: "phandat-selfbot" (https://github.com/realphandat/phandat-selfbot)
@@ -93,7 +94,7 @@ async def solve_hb_captcha(captcha_url, session):
                 large_image = Image.open(io.BytesIO(await resp.read()))
                 large_array = np.array(large_image)
             else:
-                print("Failed to fetch a valid image.")
+                print(t("misc.img_fetch_fail"))
                 return ""
 
         loop = asyncio.get_running_loop()
@@ -101,7 +102,7 @@ async def solve_hb_captcha(captcha_url, session):
         return ans
 
     except Exception as e:
-        print(f"Error fetching the captcha image: {e}")
+        print(t("misc.img_fetch_err", err=e))
         return ""
 
 

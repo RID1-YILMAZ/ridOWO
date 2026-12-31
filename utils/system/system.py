@@ -1,3 +1,4 @@
+from utils.i18n import t
 # This file is part of owo-dusk.
 #
 # Copyright (c) 2024-present EchoQuill
@@ -97,11 +98,11 @@ def install_package(*args):
 def install_termux_package(package_name: str, display_name: str | None = None):
     name = display_name or package_name
 
-    print(f"{COLORS.BOLD_CYAN}[0]Attempting to install {name}...{COLORS.RESET}")
+    print(f"{COLORS.BOLD_RED}{t('setup.pkg_try', name=name)}{COLORS.RESET}")
 
     try:
         subprocess.check_call(["pkg", "install", package_name, "-y"])
-        print(f"{COLORS.BOLD_CYAN}[0]Installed {name} successfully!{COLORS.RESET}")
+        print(f"{COLORS.BOLD_GREEN}{t('setup.pkg_ok', name=name)}{COLORS.RESET}")
         return True
 
     except Exception as e:

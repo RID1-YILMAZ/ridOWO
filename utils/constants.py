@@ -1,4 +1,4 @@
-# This file is part of owo-dusk.
+# This file is part of ridOWO.
 #
 # Copyright (c) 2024-present EchoQuill
 #
@@ -13,13 +13,15 @@
 from rich.align import Align
 from rich.panel import Panel
 
-owo_dusk_api = "https://echoquill.github.io/owo-dusk-api"
+version = "1.0.0"
+database_version = "2.6.8"
+owo_dusk_api = ""
 
 owo_art = r"""
-      _     _  ___  __      _____  
- _ __(_) __| |/ _ \ \ \    / / _ \ 
+      _     _  ___  __      _____
+ _ __(_) __| |/ _ \ \ \    / / _ \
 | '__| |/ _` | | | | \ \/\/ / | | |
 | |  | | (_| | |_| |  \_/\_/| |_| |
-|_|  |_|\__,_|\___/          \___/ 
+|_|  |_|\__,_|\___/          \___/
 """
 owo_panel = Panel(Align.center(owo_art), style="bold red", highlight=False)

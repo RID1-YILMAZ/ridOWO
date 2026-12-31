@@ -1,3 +1,4 @@
+from utils.i18n import t
 # This file is part of owo-dusk.
 #
 # Copyright (c) 2024-present EchoQuill
@@ -32,7 +33,7 @@ try:
 except FileNotFoundError:
     print("The file emojis.json was not found.")
 except json.JSONDecodeError:
-    print("Failed to decode JSON from the file.")
+    print(t("misc.json_decode_fail"))
 
 
 def get_emoji_names(text, emoji_dict=emoji_dict):
@@ -224,7 +225,7 @@ class Others(BaseCog):
         if re.search(EVENT_REGEX, message.content):
             # event message detected
             if not self.bot.ongoing_owobot_event:
-                await self.bot.log("OwO Event Detected! - DB not updated", "#aeb596")
+                await self.bot.log(t("misc.event_detected"), "#aeb596")
                 self.bot.ongoing_owobot_event = True
 
         # Battle quest

@@ -1,3 +1,4 @@
+from utils.i18n import t
 # This file is part of owo-dusk.
 #
 # Copyright (c) 2024-present EchoQuill
@@ -41,7 +42,7 @@ class Boss(BaseCog):
     async def wait_till_reset_day(self):
         self.sleeping = True
         time_to_sleep = self.bot.calc_time()
-        await self.bot.log(f"Sleeping boss battle till {time_to_sleep}", "#143B02")
+        await self.bot.log(t("modules.boss_sleep", s=time_to_sleep), "#143B02")
         await asyncio.sleep(time_to_sleep)
         await self.time_check()
         self.sleeping = False
@@ -116,7 +117,7 @@ class Boss(BaseCog):
         if self.boss_tickets <= 0 or self.sleeping:
             if not self.sleeping:
                 await self.bot.log(
-                    "Don't have enough boss tickets to join boss battle..", "#143B02"
+                    t("modules.boss_no_tickets"), "#143B02"
                 )
                 await self.wait_till_reset_day()
             return
@@ -155,7 +156,7 @@ class Boss(BaseCog):
                                     ):
                                         if not self.settings.should_join():
                                             await self.bot.log(
-                                                "Skipping boss battle..",
+                                                t("modules.boss_skip"),
                                                 "#6F7C8A",
                                             )
                                             return
@@ -174,7 +175,7 @@ class Boss(BaseCog):
                                             )
                                             if click_status:
                                                 await self.bot.log(
-                                                    f"Joined Boss battle! -> {boss_channel.guild.name} - {boss_channel.name}",
+                                                    t("modules.boss_joined", guild=boss_channel.guild.name, ch=boss_channel.name),
                                                     "#B5C1CE",
                                                 )
                                                 self.consume_boss_ticket()
@@ -185,7 +186,7 @@ class Boss(BaseCog):
                             in component.content
                         ):
                             await self.bot.log(
-                                "Boss battle was already joined.", "#B5C1CE"
+                                t("modules.boss_already"), "#B5C1CE"
                             )
                             # redo changes made earlier..
                             self.consume_boss_ticket(revert=True)

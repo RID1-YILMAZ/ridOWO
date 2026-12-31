@@ -1,3 +1,4 @@
+from utils.i18n import t
 # This file is part of owo-dusk.
 #
 # Copyright (c) 2024-present EchoQuill
@@ -298,7 +299,7 @@ class Captcha(BaseCog):
                     self.bot.settings_dict.cooldowns.captchaRestart
                 )
                 await self.bot.log(
-                    f"Captcha solved! - sleeping {time_to_sleep}s before restart.",
+                    t("runtime.cap_solved_sleep", s=time_to_sleep),
                     "#5fd700",
                 )
                 await asyncio.sleep(time_to_sleep)
@@ -350,7 +351,7 @@ class Captcha(BaseCog):
                     ):
                         return
                 self.bot.ch.command_handler_status.captcha = True
-                await self.bot.log("Captcha detected!", "#d70000")
+                await self.bot.log(t("runtime.cap_detected"), "#d70000")
                 image_captcha = False
                 if message.attachments:
                     image_captcha = True
@@ -386,14 +387,14 @@ class Captcha(BaseCog):
                 if cap_dict["hcaptcha_solver"]["enabled"] and not image_captcha:
                     if not self.yescaptcha_in_progress:
                         self.yescaptcha_in_progress = True
-                        await self.bot.log("Attempting to solve hcaptcha", "#656b66")
+                        await self.bot.log(t("runtime.cap_hcap_try"), "#656b66")
                         solved = await self.bot.captcha_handler.solve_owo_bot_captcha(
                             self.bot.local_headers,
                             self.bot.user.id,
                             cap_dict["hcaptcha_solver"]["retries"],
                         )
                         if not solved:
-                            await self.bot.log("FAILED to solve hcaptcha", "#d70000")
+                            await self.bot.log(t("runtime.cap_hcap_fail"), "#d70000")
                             self.captcha_handler(message.channel, "Link")
                             print("stopping code.... Reason -> Failed Hcaptcha attempt")
                             if self.webhook_settings.enabled:
@@ -414,14 +415,14 @@ class Captcha(BaseCog):
                             solves_left = balance // 30
 
                             await self.bot.log(
-                                f"solved, {solves_left} solves left (balance: {balance})",
+                                t("runtime.cap_hcap_ok", left=solves_left, bal=balance),
                                 "#d70000",
                             )
 
                             if solves_left < 1:
                                 self.bot.ch.command_handler_status.captcha = True
                                 await self.bot.log(
-                                    f"credits exhausted - balance: {balance}, stopping...",
+                                    t("runtime.cap_credits_out", bal=balance),
                                     "#d70000",
                                 )
                                 if self.webhook_settings.enabled:
@@ -440,7 +441,7 @@ class Captcha(BaseCog):
                         self.yescaptcha_in_progress = False
 
                 elif cap_dict["image_solver"]["enabled"] and image_captcha:
-                    await self.bot.log("Attempting to solve image captcha", "#656b66")
+                    await self.bot.log(t("runtime.cap_img_try"), "#656b66")
                     letters = int(
                         re.findall(
                             r"(\d+)(?=letterword)", clean(message.content.lower())
@@ -451,7 +452,7 @@ class Captcha(BaseCog):
                     )
                     if ans:
                         await self.bot.log(
-                            f"answer of image captcha -> {ans}", "#656b66"
+                            t("runtime.cap_img_ans", ans=ans), "#656b66"
                         )
                         await message.author.send(ans)
 
@@ -460,7 +461,7 @@ class Captcha(BaseCog):
                 and self.bot.user.name in message.content
             ):
                 self.bot.ch.command_handler_status.captcha = True
-                await self.bot.log("Ban detected!", "#d70000")
+                await self.bot.log(t("runtime.cap_ban"), "#d70000")
                 self.captcha_handler(message.channel, "Ban")
                 console_handler(self.bot.global_settings_dict.console, captcha=False)
                 if self.webhook_settings.enabled:

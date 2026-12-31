@@ -1,3 +1,4 @@
+from utils.i18n import available_codes, get_language, list_languages, set_language, t
 # This file is part of owo-dusk.
 #
 # Copyright (c) 2024-present EchoQuill
@@ -432,6 +433,11 @@ class Chat(BaseCog):
             await self.bot.log(f"[{tag}] Uyarı efekti hatası: {e}", "#c25560")
 
     async def _handle_mention_alert(self, message):
+        # Webhook ve kendi ridOWO bildirimlerini asla etiket sayma
+        if getattr(message, "webhook_id", None):
+            return
+        if getattr(message.author, "bot", False) and str(getattr(message.author, "name", "")).lower() == "ridowo":
+            return
         if self._is_on_alert_cooldown("mention", message.channel.id, message.author.id):
             return
         preview = (message.content or "").replace("\n", " ").strip()[:250] or "(ek/boş)"
@@ -732,7 +738,16 @@ class Chat(BaseCog):
 
         content = message.content.lower()
         ignored_ids = {self.bot.user.id, self.bot.owo_bot_id, self.bot.reaction_bot_id}
-        if message.author.id not in ignored_ids:
+        # Kendi webhook ID'lerini URL'den cekip ignored_ids'e ekle
+        _wh_cfg = getattr(self.bot.global_settings_dict, "webhook", None)
+        for _u in (getattr(_wh_cfg, "webhookUrl", ""), getattr(_wh_cfg, "webhookCaptchaUrl", "")):
+            _m = re.search(r"/webhooks/(\d+)/", str(_u or ""))
+            if _m:
+                ignored_ids.add(int(_m.group(1)))
+        _is_wh = bool(getattr(message, "webhook_id", None)) or (
+            getattr(message.author, "bot", False) and str(getattr(message.author, "name", "")).lower() == "ridowo"
+        )
+        if not _is_wh and message.author.id not in ignored_ids:
             is_mentioned = (
                 self.bot.user in getattr(message, "mentions", [])
                 or f"<@{self.bot.user.id}>" in message.content
@@ -750,6 +765,27 @@ class Chat(BaseCog):
             ):
                 await self._handle_channel_message_alert(message)
         if message.author.id in [self.bot.user.id] + self.settings.allowedUsers:
+            lang_cmd = f"{self.settings.prefix}lang"
+            if content == lang_cmd or content.startswith(lang_cmd + " "):
+                arg = content.removeprefix(lang_cmd).strip().lower()
+                langs = list_languages()
+                names = {l["code"]: l["native_name"] for l in langs}
+                if not arg:
+                    cur = get_language()
+                    msg = t("lang.current", name=names.get(cur, cur.upper()), code=cur) + " | " + t("lang.usage")
+                elif arg == "list":
+                    msg = ", ".join([f"{l['code']} ({l['native_name']})" for l in langs])
+                elif set_language(arg, persist=True):
+                    msg = t("lang.changed", name=names.get(arg, arg.upper()), code=arg)
+                else:
+                    msg = t("lang.unknown", code=arg, available=", ".join(available_codes()))
+                await self.bot.log(f"[lang] {msg}", "#ef4444")
+                if hasattr(self.bot, "webhook_sender"):
+                    try:
+                        await self.bot.webhook_sender("on_command_info", description=msg)
+                    except Exception:
+                        pass
+                return
             if content.startswith(stop_cmd):
                 after = content.removeprefix(stop_cmd).strip()
                 if after in ("pray", "curse", "pray-curse", "pray/curse"):
