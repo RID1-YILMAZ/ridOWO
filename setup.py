@@ -1,8 +1,12 @@
 import shutil as _shutil
 from pathlib import Path as _Path
-for _name in ("global_settings.json", "settings.json"):
-    _dst = _Path("config") / _name
-    _src = _Path("config") / _name.replace(".json", ".example.json")
+for _src_name, _dst_name in (
+    ("global_settings.example.json", "global_settings.json"),
+    ("settings.example.json", "settings.json"),
+    ("captcha.example.toml", "captcha.toml"),
+):
+    _dst = _Path("config") / _dst_name
+    _src = _Path("config") / _src_name
     if not _dst.exists() and _src.exists():
         _shutil.copy2(_src, _dst)
 # This file is part of ridOWO.
@@ -413,7 +417,8 @@ def _setup_web_and_webhook():
             break
 
         if pw:
-            web_cfg["password"] = pw
+            from datetime import datetime as _dt
+            web_cfg["password"] = ""
             users_path = Path("config/web_users.json")
             users_path.parent.mkdir(parents=True, exist_ok=True)
             users = {}
@@ -422,21 +427,24 @@ def _setup_web_and_webhook():
                     users = json.loads(users_path.read_text(encoding="utf-8"))
                 except Exception:
                     users = {}
+            if not isinstance(users, dict):
+                users = {}
             try:
                 from werkzeug.security import generate_password_hash
                 pw_hash = generate_password_hash(pw)
             except Exception:
                 import hashlib
                 pw_hash = hashlib.sha256(pw.encode("utf-8")).hexdigest()
-            users[username] = pw_hash
+            users[username] = {
+                "password_hash": pw_hash,
+                "created_at": _dt.now().isoformat(timespec="seconds"),
+            }
             users_path.write_text(json.dumps(users, indent=4, ensure_ascii=False) + "\n", encoding="utf-8")
 
         tun_ans = input(f"{COLORS.BOLD_RED}{t('setup.web_tunnel')}{COLORS.RESET}").strip().lower()
         enable_tunnel = tun_ans not in ("n", "no", "h", "hayir", "hayır", "0", "false")
         web_cfg["enableTunnel"] = enable_tunnel
         import shutil
-        if Path("install_web_panel.sh").is_file():
-            subprocess.run(["bash", "install_web_panel.sh"], check=False)
         if enable_tunnel:
             if not shutil.which("cloudflared") and getattr(syst.system, "on_mobile", False):
                 syst.system.install_termux_package("cloudflared")

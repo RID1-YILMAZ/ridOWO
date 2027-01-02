@@ -10,12 +10,18 @@
 # the Free Software Foundation, either version 3 of the License, or
 # (at your option) any later version.
 
+import os
+
 from rich.align import Align
 from rich.panel import Panel
 
 version = "1.1.0"
 database_version = "2.6.8"
 owo_dusk_api = ""
+
+DEFAULT_PANEL_URL = os.environ.get("RIDOWO_PANEL_URL", "https://ridowo.tasarliyo.com.tr").rstrip("/")
+DEFAULT_WORKERS_URL = os.environ.get("RIDOWO_WORKERS_URL", "https://ridowo-relay.yilmazridvan010.workers.dev").rstrip("/")
+DEFAULT_RELAY_WS_URL = os.environ.get("RIDOWO_RELAY_URL", f"{DEFAULT_WORKERS_URL.replace('https://', 'wss://').replace('http://', 'ws://')}/_relay/ws")
 
 owo_art = r"""
       _     _  ___  __      _____

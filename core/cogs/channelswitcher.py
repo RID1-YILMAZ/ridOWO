@@ -1,4 +1,3 @@
-from utils.i18n import t
 # This file is part of owo-dusk.
 #
 # Copyright (c) 2024-present EchoQuill
@@ -10,13 +9,13 @@ from utils.i18n import t
 # it under the terms of the GNU General Public License as published by
 # the Free Software Foundation, either version 3 of the License, or
 # (at your option) any later version.
-
 import asyncio
 
 from discord.ext import tasks
 from discord.ext.commands import ExtensionNotLoaded
 
 from core.cogs._BASE import BaseCog
+from utils.i18n import t
 
 
 class ChannelSwitcher(BaseCog):
@@ -110,7 +109,7 @@ class ChannelSwitcher(BaseCog):
                     "#e6e65a",
                 )
             try:
-                asyncio.create_task(self.bot.unload_cog("core.cogs.channelSwitcher"))
+                asyncio.create_task(self.bot.unload_cog("core.cogs.channelswitcher"))
             except ExtensionNotLoaded:
                 pass
         else:

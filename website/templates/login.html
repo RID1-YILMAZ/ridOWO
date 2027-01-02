@@ -17,6 +17,7 @@
   <div id="saved-accounts-list" style="display:flex; flex-wrap:wrap; gap:6px;"></div>
 </div>
 <form method="post" class="stack">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
         <div>
           <div class="stat-label">{{ t("web.login_user") }}</div>
           <input name="username" placeholder="{{ t('web.login_user_ph') }}" autocomplete="username" required autofocus>

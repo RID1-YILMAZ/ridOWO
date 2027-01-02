@@ -128,9 +128,46 @@ def merge_custom_user_settings():
                 console.log(f"[red]{t('misc.upd_merge_fail', file=filename, err=e)}")
 
 
+def _backup_runtime_files():
+    import shutil
+    from datetime import datetime
+    os.makedirs("backup", exist_ok=True)
+    ts = datetime.now().strftime("%Y%m%d_%H%M%S")
+    preserved = {}
+    targets = [
+        "config/captcha.toml",
+        "utils/data/web_secret.key",
+        "utils/data/relay.json",
+        "utils/data/bridge.json",
+        "utils/data/saved_channels.json",
+        "utils/data/login_history.json",
+        "utils/data/sleep_schedule.json",
+        "utils/data/pray_curse_counts.json",
+        "utils/data/pray_curse_log.json",
+        "utils/data/loner.json",
+        "utils/data/eventsearch.json",
+        "utils/data/nicksearch.json",
+        "utils/data/rsearch.json",
+    ]
+    for p in targets:
+        if os.path.isfile(p):
+            with open(p, "rb") as f:
+                preserved[p] = f.read()
+            shutil.copy2(p, os.path.join("backup", f"{os.path.basename(p)}.{ts}.bak"))
+    return preserved
+
+
+def _restore_runtime_files(preserved):
+    for p, content in preserved.items():
+        os.makedirs(os.path.dirname(p) or ".", exist_ok=True)
+        with open(p, "wb") as f:
+            f.write(content)
+
+
 def pull_latest_changes_git():
     ensure_git_safe_directory()
     previous_tokens = read_tokens_file()
+    preserved_runtime = _backup_runtime_files()
     repo_dir = "."
     os.chdir(repo_dir)
 
@@ -146,20 +183,6 @@ def pull_latest_changes_git():
             subprocess.run(["git", "stash"])
             sleep(1)
 
-    # Check for untracked files
-    with console.status("[bold cyan]Checking for untracked files..."):
-        untracked_files = subprocess.run(
-            ["git", "ls-files", "--others", "--exclude-standard"],
-            capture_output=True,
-            text=True,
-        )
-
-    if untracked_files.stdout:
-        console.log("[yellow]Untracked files detected. Cleaning up untracked files...")
-        with console.status("[bold red]Cleaning untracked files..."):
-            subprocess.run(["git", "clean", "-f", "-d"])
-            sleep(1)
-
     with console.status("[bold green]Pulling the latest changes from main branch..."):
         subprocess.run(["git", "checkout", "main"])
         subprocess.run(["git", "pull", "origin", "main"])
@@ -171,9 +194,10 @@ def pull_latest_changes_git():
         merge_json_carry_over(path, prev_config.get(path, {}))
 
     merge_custom_user_settings()
+    _restore_runtime_files(preserved_runtime)
 
     write_tokens_file(previous_tokens)
-    console.log("[bold green]Previous tokens content restored to tokens.txt!")
+    console.log("[bold green]Previous tokens and runtime data restored!")
 
 
 # Start

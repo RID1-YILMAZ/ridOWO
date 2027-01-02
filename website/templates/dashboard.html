@@ -31,6 +31,10 @@
     <button class="btn secondary" onclick="ctrl('pray_toggle')">🙏 Pray/Curse Aç/Duraklat</button>
     <button class="btn danger" id="btn-captcha" onclick="ctrl('captcha_unlock')" style="display:none;">🔓 Captcha Kilidini Aç</button>
   </div>
+  <div class="row" id="multi-bot-bar" style="display:none;margin-top:8px;">
+    <button class="btn sm secondary" onclick="ctrlAll('sleep_all')">⏸️ Tüm Hesapları Duraklat</button>
+    <button class="btn sm secondary" onclick="ctrlAll('wake_all')">▶️ Tüm Hesapları Başlat</button>
+  </div>
 </div>
 
 <div class="card"><div class="row" style="justify-content:space-between;align-items:center;"><div><h3 style="margin:0;">Kanallar & LoopChannels</h3><div class="stat-label">Kanal geçişi ve otomatik döngü ayarları Kanallar sekmesinde.</div></div><a class="btn sm" href="/channels">📺 Kanallar</a></div></div>
@@ -66,10 +70,14 @@
 {% endblock %}
 {% block scripts %}
 <script>
+function _esc(v) {
+  return String(v || "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");
+}
 function idChip(id, label) {
   if (!id || id === "0") return "—";
-  const txt = label ? `${label} (${id})` : id;
-  return `<span class="chip" style="cursor:pointer;" onclick="navigator.clipboard?.writeText('${id}');showToast('ID kopyalandı: ${id}')" title="ID kopyala">${txt}</span>`;
+  const safeId = _esc(id);
+  const txt = label ? `${_esc(label)} (${safeId})` : safeId;
+  return `<span class="chip" style="cursor:pointer;" onclick="copyId('${safeId}')" title="ID kopyala">${txt}</span>`;
 }
 
 async function load() {
@@ -80,11 +88,12 @@ async function load() {
   document.getElementById("d-main").innerHTML = s.sleep ? '<span class="badge warn">Duraklatıldı</span>' : '<span class="badge ok">Çalışıyor</span>';
   document.getElementById("d-pray").innerHTML = s.pray_sleep ? '<span class="badge warn">Duraklatıldı</span>' : '<span class="badge ok">Çalışıyor</span>';
   document.getElementById("btn-captcha").style.display = s.captcha ? "inline-flex" : "none";
+  document.getElementById("multi-bot-bar").style.display = (Array.isArray(s.bots) && s.bots.length > 1) ? "flex" : "none";
 
   document.getElementById("d-alerts").innerHTML = `
     <div><b>Loner:</b> ${s.loner.enabled ? "AÇIK" : "KAPALI"} (beyaz liste: ${s.loner.allow_ids.length})</div>
-    <div><b>EventSearch:</b> ${s.eventsearch.emojis.join(" ") || "(boş)"} ${s.eventsearch.expires_str ? "(bitiş " + s.eventsearch.expires_str + ")" : ""}</div>
-    <div><b>NickSearch:</b> ${s.nicksearch.names.join(", ") || "(boş)"}</div>
+    <div><b>EventSearch:</b> ${s.eventsearch.emojis.map(_esc).join(" ") || "(boş)"} ${s.eventsearch.expires_str ? "(bitiş " + _esc(s.eventsearch.expires_str) + ")" : ""}</div>
+    <div><b>NickSearch:</b> ${s.nicksearch.names.map(_esc).join(", ") || "(boş)"}</div>
     <div><b>Streak Bildirimi:</b> ${s.streak_notify ? "AÇIK" : "KAPALI"}</div>
   `;
   document.getElementById("d-extra").innerHTML = `
@@ -95,48 +104,15 @@ async function load() {
   `;
 }
 
-async function loadChannels() {
-  const c = await api("/api/channels");
-  const sEl = document.getElementById("ch-saved");
-  sEl.innerHTML = (c.saved || []).map(x => {
-    const lbl = x.note ? `${x.note} · ${x.name || x.id}` : (x.name || x.id);
-    return `<span class="chip" style="display:inline-flex;align-items:center;gap:6px;">
-      <a href="#" onclick="switchCh('${x.id}');return false;" style="color:inherit;text-decoration:none;">${lbl}</a>
-      <a href="#" onclick="rmChannel('${x.id}');return false;" style="color:var(--danger,#ef4444);text-decoration:none;">×</a>
-    </span>`;
-  }).join("") || '<span class="stat-label">Henüz kayıtlı kanal yok</span>';
-
-  const rEl = document.getElementById("ch-recent");
-  rEl.innerHTML = (c.recent || []).map(x =>
-    `<span class="chip" style="cursor:pointer;" onclick="switchCh('${x.id}')">${x.name || x.id}</span>`
-  ).join("") || '<span class="stat-label">Henüz geçiş kaydı yok</span>';
-}
-
 async function ctrl(action) {
   await api("/api/control", { method: "POST", body: JSON.stringify({ action }) });
   showToast("Güncellendi");
   load();
 }
-async function switchCh(forcedId) {
-  const cid = (forcedId || document.getElementById("sw-ch").value).trim();
-  if (!cid) return;
-  const r = await api("/api/control", { method: "POST", body: JSON.stringify({ action: "switch_channel", channel_id: cid }) });
-  showToast(r.message || "Kanal değiştiriliyor");
-  setTimeout(load, 1500);
-}
-async function saveChannel() {
-  const cid = document.getElementById("sw-ch").value.trim();
-  const note = document.getElementById("sw-note").value.trim();
-  if (!cid) return showToast("Önce kanal ID yaz");
-  await api("/api/channels", { method: "POST", body: JSON.stringify({ action: "save", channel_id: cid, note }) });
-  document.getElementById("sw-note").value = "";
-  showToast("Kanal kaydedildi");
-}
-async function rmChannel(cid) {
-  await api("/api/channels", { method: "POST", body: JSON.stringify({ action: "remove", channel_id: cid }) });
-}
-async function clearRecent() {
-  await api("/api/channels", { method: "POST", body: JSON.stringify({ action: "clear_recent" }) });
+async function ctrlAll(action) {
+  await api("/api/bots/control_all", { method: "POST", body: JSON.stringify({ action }) });
+  showToast("Tüm hesaplar güncellendi");
+  load();
 }
 load();
 setInterval(load, 6000);

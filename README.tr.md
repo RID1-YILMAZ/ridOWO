@@ -19,7 +19,7 @@
 
 ## 📖 Nedir?
 
-ridOWO **kendi cihazında** çalışır ve OwO komutlarını senin yerine gönderir. Tarayıcıdan yönetirsin. Sunucu kiralama, port açma veya `cloudflared` gerekmez.
+ridOWO **kendi cihazında** çalışır ve OwO komutlarını senin yerine gönderir. Tarayıcıdan yönetirsin. Sunucu kiralama veya port açma gerekmez; ücretsiz **Cloudflare Workers Relay** veya isteğe bağlı ücretsiz **Cloudflared Quick Tunnel** ile her yerden erişebilirsin.
 
 | Panel | Adres | Ne zaman? |
 | :--- | :--- | :--- |
@@ -105,19 +105,20 @@ python3 utils/relay_client.py benzersiz_adin
 ## ✨ Özellikler
 
 ### Otomasyon
-Hunt, Battle, Pray/Curse, Kumar, HuntBot, Gem, AutoDaily, görev yardımı, çekiliş ve boss kuralları. Her biri ayrı ayarlanır.
+Hunt, Battle, eşzamanlı **Pray + Curse**, Kumar, HuntBot, Gem, AutoDaily, görev yardımı, çekiliş ve boss kuralları. Her biri ayrı ayarlanır.
 
 ### Web paneli
 
 | Özellik | Ne sağlar? |
 | :--- | :--- |
 | 🎨 Temalar | 9 hazır tema ve 5 renkli özel tema, Dark/Light |
-| 📜 Canlı loglar | ≥ 900px ekranlarda açılır kenar çubuğu |
+| 📜 Canlı loglar | ≥ 900px ekranlarda açılır kenar çubuğu + webhook akışı |
 | 🏷️ İsimler | ID yerine `#kanal` / `@kullanıcı`, dokununca kopyalar |
-| 📌 Kanallar | Etiketli kayıtlı ve son kullanılan kanallar |
-| 🙏 Sayaç | Düzenlenebilir pray/curse sayısı, cooldown sonrası tekrar |
-| 📊 Günlük özet | Komut sayıları, net kâr, son captcha, 24 saatlik grafik |
-| 😴 Otomatik uyku | İsteğe bağlı, varsayılan kapalı |
+| 📌 Kanallar | Etiketli kayıtlı kanallar, son kullanılanlar ve `LoopChannels` |
+| 🙏 Sayaç | Onaylı pray/curse sayacı, kalıcı geçmiş ve elle düzeltme |
+| 📊 Günlük özet | Komut sayıları, net kâr, bakiye, son captcha, 24 saatlik grafik |
+| 👥 Çoklu hesap | Hesaplar arası geçiş ve tüm hesapları tek tıkla başlat/duraklat |
+| 😴 Otomatik uyku | İsteğe bağlı zamanlayıcı, varsayılan kapalı |
 | 🚨 Captcha uyarısı | https://owobot.com/captcha linkli tam ekran bant |
 | 📲 PWA | Ana ekrana eklenebilir |
 
@@ -128,27 +129,28 @@ Paneldeki **Detaylı Ayarlar** altında: HuntBot trait ve ağırlıkları, gem s
 </details>
 
 <details>
-<summary><b>🔐 Güvenlik</b></summary>
+<summary><b>🔐 Güvenlik & Güncelleme</b></summary>
 
-- Şifreler hashli saklanır (`config/web_users.json`)
-- Her cihazın kendi `device_key`'i vardır; yanlış anahtar `403` alır
-- 5 hatalı giriş IP'yi 60 saniye kilitler
-- Giriş geçmişi ve **Tüm Oturumları Kapat**
+- Şifreler hashli saklanır (`config/web_users.json`), düz metin şifre tutulmaz
+- State değiştiren tüm `POST` isteklerinde `X-CSRF-Token` koruması
+- 5 hatalı giriş IP'yi 60 saniye kilitler; giriş geçmişi ve **Tüm Oturumları Kapat**
+- `updater.py` güncelleme öncesi tüm `utils/data/*.json`, `captcha.toml` ve `web_secret.key` dosyalarını yedekleyip geri yükler
+- Veritabanı sürüm değişiminde `db.sqlite` silinmez, yedeklenip migrate edilir
 </details>
 
 <details>
 <summary><b>⚙️ Uzaktan erişim nasıl çalışır?</b></summary>
 
-`Tarayıcı → Cloudflare Workers + Durable Objects → cihazın`
-
-Cihazın dışarıya WebSocket ile bağlanır, bu yüzden port açman gerekmez. Yerel panel relay olmadan da çalışır.
+- **Cloudflare Workers Relay (varsayılan):** `Tarayıcı → Cloudflare Workers + Durable Objects → cihazın` (port açma gerekmez)
+- **Cloudflared Quick Tunnel (ücretsiz, isteğe bağlı):** `config/global_settings.json` içinde `website.enableTunnel: true` ise `start.sh` otomatik başlatır; `.web` komutuyla anlık URL'yi görebilirsin.
 </details>
 
 <details>
 <summary><b>🩹 Orijinal projeye göre düzeltmeler</b></summary>
 
-- Webhook mesajları artık bildirim döngüsüne yol açmaz
+- Webhook mesajları artık bildirim döngüsüne yol açmaz; 429 rate-limit otomatik beklenir
 - Yazım hatası oranı artık `frequencyPercentage` değerine uyar
+- Pray ve Curse artık birbirini kapatmadan eşzamanlı çalışabilir
 </details>
 
 

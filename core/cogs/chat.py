@@ -1430,10 +1430,11 @@ class Chat(BaseCog):
                         if os.path.isfile(gs_path):
                             with open(gs_path, "r", encoding="utf-8") as f:
                                 gs = json.load(f)
-                            gs.setdefault("website", {})["password"] = new_pw
-                            with open(gs_path, "w", encoding="utf-8") as f:
-                                json.dump(gs, f, indent=4, ensure_ascii=False)
-                                f.write("\n")
+                            if gs.get("website", {}).get("password"):
+                                gs.setdefault("website", {})["password"] = ""
+                                with open(gs_path, "w", encoding="utf-8") as f:
+                                    json.dump(gs, f, indent=4, ensure_ascii=False)
+                                    f.write("\n")
                         msg = f"`{new_user}` hesabının web panel şifresi güncellendi."
                         await self.bot.log(f"[web] {msg}", "#52b179")
                         await self._send_info_webhook("🔐 Web Şifre Güncellendi", msg)
@@ -1466,7 +1467,8 @@ class Chat(BaseCog):
                         _rid_u = _rj.load(open("utils/data/relay.json")).get("username", "")
                     except Exception:
                         _rid_u = "—"
-                    msg = f"🌐 **Uzak Panel:** https://ridowo.tasarliyo.com.tr\n🔗 **Yedek:** https://ridowo-relay.yilmazridvan010.workers.dev\n👤 **Kullanıcı:** `{_rid_u}`\n**Local:** `http://127.0.0.1:{port}`"
+                    from utils.constants import DEFAULT_PANEL_URL, DEFAULT_WORKERS_URL
+                    msg = f"🌐 **Uzak Panel:** {DEFAULT_PANEL_URL}\n🔗 **Yedek:** {DEFAULT_WORKERS_URL}\n👤 **Kullanıcı:** `{_rid_u}`\n**Local:** `http://127.0.0.1:{port}`"
                 await self.bot.log(f"[web] {cf_url or f'http://127.0.0.1:{port}'}", "#a855f7")
                 await self._send_info_webhook("🌐 ridOWO Web Panel", msg)
 

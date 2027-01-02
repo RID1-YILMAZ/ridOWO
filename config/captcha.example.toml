@@ -1,0 +1,13 @@
+# Captcha solver configuration (optional)
+# Copy to config/captcha.toml or run setup.py
+
+[notifications]
+notify_when_attempting_to_solve = true
+
+[image_solver]
+enabled = false
+
+[hcaptcha_solver]
+enabled = false
+api_key = ""
+retries = 3

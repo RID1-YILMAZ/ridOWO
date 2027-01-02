@@ -27,20 +27,22 @@ def create_database(db_path="utils/data/db.sqlite"):
         try:
             c.execute("SELECT value FROM meta_data WHERE key = 'version'")
             row = c.fetchone()
-            current_version = row[0] if row else None
+            current_version = str(row[0]) if row else None
         except sqlite3.OperationalError:
-            # Table meta_data doesn't exist yet
             current_version = None
         finally:
             conn.close()
 
-        # 2. If version is wrong or missing, delete the file
         if current_version and compare_versions(current_version, database_version):
+            import shutil
+            from datetime import datetime
+            os.makedirs("backup", exist_ok=True)
+            ts = datetime.now().strftime("%Y%m%d_%H%M%S")
+            shutil.copy2(db_path, os.path.join("backup", f"db.sqlite.pre_{database_version}.{ts}.bak"))
             console.print(
-                f"Version mismatch (Found: {current_version}, Expected: {database_version}). Recreating DB...",
-                style="orange_red1",
+                f"Database migration ({current_version} -> {database_version}). Backup saved.",
+                style="bold yellow",
             )
-            os.remove(db_path)
 
     conn = sqlite3.connect(db_path)
     c = conn.cursor()
@@ -58,7 +60,7 @@ def create_database(db_path="utils/data/db.sqlite"):
         "CREATE TABLE IF NOT EXISTS user_stats (user_id TEXT PRIMARY KEY, daily REAL, lottery REAL, cookie REAL, giveaways REAL, captchas INTEGER, cowoncy INTEGER, boss REAL, boss_ticket INTEGER)"
     )
     c.execute(
-        "CREATE TABLE IF NOT EXISTS meta_data (key TEXT PRIMARY KEY, value INTEGER)"
+        "CREATE TABLE IF NOT EXISTS meta_data (key TEXT PRIMARY KEY, value TEXT)"
     )
     c.execute(
         "CREATE TABLE IF NOT EXISTS command_priority (user_id TEXT, command_name TEXT, priority INTEGER, PRIMARY KEY (user_id, command_name))"
@@ -90,7 +92,7 @@ def create_database(db_path="utils/data/db.sqlite"):
 
     # `INSERT OR UPDATE` is not used since we will be comparing old value (if any) ------ (check!!)
     c.execute(
-        "INSERT OR IGNORE INTO meta_data (key, value) VALUES (?, ?)",
+        "INSERT OR REPLACE INTO meta_data (key, value) VALUES (?, ?)",
         ("version", database_version),
     )
 

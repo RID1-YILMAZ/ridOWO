@@ -59,17 +59,33 @@ class webhookSender:
     async def worker(self):
         async with aiohttp.ClientSession() as session:
             while True:
-                # Creates new thread for queue.get
                 data = await self.loop.run_in_executor(None, self.queue.get)
                 try:
-                    async with session.post(
-                        self.webhook_url,
-                        json=data,  # payload
-                        headers={"Content-Type": "application/json"},
-                    ) as _:
-                        # text = await resp.text()
-                        # print(f"[Webhook] {resp.status}: {text}")
-                        pass
+                    if not self.webhook_url:
+                        continue
+                    for _attempt in range(2):
+                        async with session.post(
+                            self.webhook_url,
+                            json=data,
+                            headers={"Content-Type": "application/json"},
+                        ) as resp:
+                            if resp.status == 429:
+                                wait_s = 1.5
+                                try:
+                                    body = await resp.json()
+                                    wait_s = float(body.get("retry_after", wait_s))
+                                except Exception:
+                                    ra = resp.headers.get("Retry-After")
+                                    if ra:
+                                        try:
+                                            wait_s = float(ra)
+                                        except Exception:
+                                            pass
+                                await asyncio.sleep(min(max(wait_s, 0.5), 10.0))
+                                continue
+                            break
+                except Exception:
+                    pass
                 finally:
                     self.queue.task_done()
                     await asyncio.sleep(0.1)

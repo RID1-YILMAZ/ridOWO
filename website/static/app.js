@@ -7,11 +7,19 @@ function showToast(msg) {
   window.__toastTimer = setTimeout(() => el.classList.remove("show"), 2600);
 }
 
+function getCsrfToken() {
+  const m = document.querySelector('meta[name="csrf-token"]');
+  return m ? m.getAttribute("content") : "";
+}
+
 async function api(url, opts = {}) {
-  const res = await fetch(url, {
-    headers: { "Content-Type": "application/json" },
-    ...opts,
-  });
+  const headers = { "Content-Type": "application/json", ...(opts.headers || {}) };
+  const method = (opts.method || "GET").toUpperCase();
+  if (method !== "GET" && method !== "HEAD") {
+    const tok = getCsrfToken();
+    if (tok) headers["X-CSRF-Token"] = tok;
+  }
+  const res = await fetch(url, { ...opts, headers });
   if (res.status === 401) {
     window.location.href = "/login";
     throw new Error("Oturum gerekli");
@@ -23,7 +31,6 @@ async function api(url, opts = {}) {
   }
   return data;
 }
-
 
 async function copyId(val) {
   if (!val) return;
@@ -40,79 +47,56 @@ async function copyId(val) {
   if (typeof showToast === "function") showToast("ID kopyalandı: " + val);
 }
 
-
-function applyTheme(name) {
-  const valid = ["crimson", "midnight", "emerald", "amber", "carbon","discord","amoled","sakura"];
-  const theme = valid.includes(name) ? name : "crimson";
-  document.documentElement.setAttribute("data-theme", theme);
-  try { localStorage.setItem("ridowo_theme", theme); } catch (e) {}
+/* Unified Theme Engine */
+const RID_THEMES = ["crimson", "purple", "midnight", "emerald", "amber", "carbon", "discord", "amoled", "sakura", "custom"];
+function _clearCT() {
+  ["--bg","--surface","--text","--accent","--accent-soft","--border","--accent2","--muted"].forEach(k => document.documentElement.style.removeProperty(k));
+}
+function _applyCT(o) {
+  if (!o) return;
+  const r = document.documentElement.style;
+  if (o.bg) r.setProperty("--bg", o.bg);
+  if (o.surface) r.setProperty("--surface", o.surface);
+  if (o.text) r.setProperty("--text", o.text);
+  if (o.accent) {
+    r.setProperty("--accent", o.accent);
+    r.setProperty("--accent-soft", o.accent + "2b");
+    r.setProperty("--border", o.accent + "55");
+  }
+  if (o.accent2) {
+    r.setProperty("--accent2", o.accent2);
+    r.setProperty("--muted", o.accent2);
+  }
+}
+function setThemeV2(name) {
+  const th = RID_THEMES.includes(name) ? name : "crimson";
+  document.documentElement.setAttribute("data-theme", th);
+  try { localStorage.setItem("ridowo_theme", th); } catch (e) {}
+  if (th === "custom") {
+    try { _applyCT(JSON.parse(localStorage.getItem("ridowo_custom_theme") || "null")); } catch (e) {}
+  } else {
+    _clearCT();
+  }
   const sel = document.getElementById("theme-switcher");
-  if (sel && sel.value !== theme) sel.value = theme;
+  if (sel && sel.value !== th) sel.value = th;
 }
-(function () {
-  let saved = "crimson";
-  try { saved = localStorage.getItem("ridowo_theme") || "crimson"; } catch (e) {}
-  applyTheme(saved);
-})();
-
-
-function _applyCustomVars(obj) {
-  if (!obj) return;
-  const r = document.documentElement.style;
-  if (obj.bg) r.setProperty("--bg", obj.bg);
-  if (obj.surface) r.setProperty("--surface", obj.surface);
-  if (obj.text) r.setProperty("--text", obj.text);
-  if (obj.accent) {
-    r.setProperty("--accent", obj.accent);
-    r.setProperty("--accent-soft", obj.accent + "33");
-    r.setProperty("--border", obj.accent + "55");
-  }
-  if (obj.accent2) {
-    r.setProperty("--accent2", obj.accent2);
-    r.setProperty("--muted", obj.accent2);
-  }
-}
-function _clearCustomVars() {
-  const r = document.documentElement.style;
-  ["--bg","--surface","--text","--accent","--accent-soft","--border","--accent2","--muted"].forEach(k => r.removeProperty(k));
-}
+function applyTheme(name) { setThemeV2(name); }
 function saveCustomTheme(obj) {
   try { localStorage.setItem("ridowo_custom_theme", JSON.stringify(obj)); } catch (e) {}
-  try { localStorage.setItem("ridowo_theme", "custom"); } catch (e) {}
-  document.documentElement.setAttribute("data-theme", "custom");
-  _applyCustomVars(obj);
-  const sel = document.getElementById("theme-switcher");
-  if (sel) sel.value = "custom";
+  setThemeV2("custom");
 }
 function resetCustomTheme() {
-  _clearCustomVars();
+  _clearCT();
   try { localStorage.removeItem("ridowo_custom_theme"); } catch (e) {}
-  applyTheme("crimson");
+  setThemeV2("crimson");
 }
-const _origApplyTheme = typeof applyTheme === "function" ? applyTheme : null;
-if (_origApplyTheme) {
-  applyTheme = function(name) {
-    if (name === "custom") {
-      let obj = null;
-      try { obj = JSON.parse(localStorage.getItem("ridowo_custom_theme") || "null"); } catch (e) {}
-      if (obj) {
-        document.documentElement.setAttribute("data-theme", "custom");
-        try { localStorage.setItem("ridowo_theme", "custom"); } catch (e) {}
-        _applyCustomVars(obj);
-        const sel = document.getElementById("theme-switcher");
-        if (sel && sel.value !== "custom") sel.value = "custom";
-        return;
-      }
-    }
-    _clearCustomVars();
-    _origApplyTheme(name);
-  };
-  try {
-    if (localStorage.getItem("ridowo_theme") === "custom") applyTheme("custom");
-  } catch (e) {}
+function setModeV2(mode) {
+  const m = mode === "light" ? "light" : "dark";
+  document.documentElement.setAttribute("data-mode", m);
+  try { localStorage.setItem("ridowo_mode", m); } catch (e) {}
 }
 
-
+/* Saved Accounts */
 function getSavedAccounts() {
   try {
     const arr = JSON.parse(localStorage.getItem("ridowo_saved_accounts") || "[]");
@@ -136,38 +120,10 @@ function forgetAccount(username) {
     const name = chip.textContent.replace(/^@/, "").trim();
     if (name && !name.includes("{")) rememberAccount(name);
   }
-  const saved = getSavedAccounts();
-  if (saved.length > 1) document.body.classList.add("multi-account");
+  if (getSavedAccounts().length > 1) document.body.classList.add("multi-account");
 })();
 
-
-/* ridOWO v2 */
-const RID_THEMES = ["crimson", "purple", "midnight", "emerald", "amber", "carbon", "custom"];
-function _clearCT() {
-  ["--bg","--surface","--text","--accent","--accent-soft","--border","--accent2","--muted"].forEach(k => document.documentElement.style.removeProperty(k));
-}
-function _applyCT(o) {
-  if (!o) return;
-  const r = document.documentElement.style;
-  if (o.bg) r.setProperty("--bg", o.bg);
-  if (o.surface) r.setProperty("--surface", o.surface);
-  if (o.text) r.setProperty("--text", o.text);
-  if (o.accent) { r.setProperty("--accent", o.accent); r.setProperty("--accent-soft", o.accent + "2b"); r.setProperty("--border", o.accent + "55"); }
-  if (o.accent2) { r.setProperty("--accent2", o.accent2); r.setProperty("--muted", o.accent2); }
-}
-function setThemeV2(name) {
-  const th = RID_THEMES.includes(name) ? name : "crimson";
-  document.documentElement.setAttribute("data-theme", th);
-  try { localStorage.setItem("ridowo_theme", th); } catch (e) {}
-  if (th === "custom") {
-    try { _applyCT(JSON.parse(localStorage.getItem("ridowo_custom_theme") || "null")); } catch (e) {}
-  } else { _clearCT(); }
-}
-function setModeV2(mode) {
-  const m = mode === "light" ? "light" : "dark";
-  document.documentElement.setAttribute("data-mode", m);
-  try { localStorage.setItem("ridowo_mode", m); } catch (e) {}
-}
+/* Side Feed (Webhooks + Logs) */
 function toggleSideLogs() {
   const collapsed = document.body.classList.toggle("logs-collapsed");
   try { localStorage.setItem("ridowo_logs_collapsed", collapsed ? "1" : "0"); } catch (e) {}
@@ -182,6 +138,25 @@ function _cleanLogTxt(raw) {
     return String(raw || "").replace(/<[^>]*>/g, "").replace(/\s+/g, " ").trim();
   }
 }
+function _escHtml(s) {
+  return String(s || "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+}
+
+let __sideTab = "wh";
+try { __sideTab = localStorage.getItem("ridowo_side_tab") || "wh"; } catch (e) {}
+function setSideTab(tab) {
+  __sideTab = tab === "lg" ? "lg" : "wh";
+  try { localStorage.setItem("ridowo_side_tab", __sideTab); } catch (e) {}
+  const whB = document.getElementById("side-webhooks-body");
+  const lgB = document.getElementById("side-logs-body");
+  const tWh = document.getElementById("st-wh");
+  const tLg = document.getElementById("st-lg");
+  if (whB) whB.style.display = __sideTab === "wh" ? "flex" : "none";
+  if (lgB) lgB.style.display = __sideTab === "lg" ? "flex" : "none";
+  if (tWh) tWh.classList.toggle("secondary", __sideTab !== "wh");
+  if (tLg) tLg.classList.toggle("secondary", __sideTab !== "lg");
+  _pollSideFeed();
+}
 async function _pollSideLogs() {
   const box = document.getElementById("side-logs-body");
   if (!box || window.innerWidth < 900 || document.body.classList.contains("logs-collapsed")) return;
@@ -192,11 +167,39 @@ async function _pollSideLogs() {
     const list = (data.logs || []).slice(-30);
     box.innerHTML = list.map(e => {
       const t = _cleanLogTxt(typeof e === "object" && e ? (e.message || e.content || JSON.stringify(e)) : e);
-      return t ? `<div class="side-log-row">${t.replace(/&/g,"&amp;").replace(/</g,"&lt;")}</div>` : "";
+      return t ? `<div class="side-log-row">${_escHtml(t)}</div>` : "";
     }).join("") || "—";
     box.scrollTop = box.scrollHeight;
   } catch (e) {}
 }
+async function _pollSideFeed() {
+  if (window.innerWidth < 900 || document.body.classList.contains("logs-collapsed")) return;
+  if (__sideTab === "wh") {
+    const box = document.getElementById("side-webhooks-body");
+    if (!box) return;
+    try {
+      const r = await fetch("/api/webhooks");
+      if (!r.ok) return;
+      const d = await r.json();
+      const items = d.items || [];
+      box.innerHTML = items.length ? items.map(it => {
+        const col = it.color || "var(--accent)";
+        return `<div class="side-log-row side-wh-row" style="border-left-color:${_escHtml(col)};">
+          <div class="side-wh-head"><b>${_escHtml(it.title || "Webhook")}</b><span>${_escHtml(it.ts || "")}</span></div>
+          ${it.body ? `<div class="side-wh-body">${_escHtml(it.body)}</div>` : ""}
+        </div>`;
+      }).join("") : `<div class="stat-label" style="padding:8px 0;">—</div>`;
+    } catch (e) {}
+  } else {
+    _pollSideLogs();
+  }
+}
+async function clearSideFeed() {
+  const url = __sideTab === "wh" ? "/api/webhooks/clear" : "/api/logs/clear";
+  try { await api(url, { method: "POST" }); } catch (e) {}
+  _pollSideFeed();
+}
+
 (function () {
   let th = "crimson", md = "dark", col = "0";
   try {
@@ -210,12 +213,12 @@ async function _pollSideLogs() {
   document.addEventListener("DOMContentLoaded", () => {
     const btn = document.getElementById("side-log-toggle");
     if (btn) btn.textContent = document.body.classList.contains("logs-collapsed") ? "📜 Logs ◂" : "📜 Logs ▸";
-    _pollSideLogs();
-    setInterval(_pollSideLogs, 3500);
+    setSideTab(__sideTab);
+    setInterval(_pollSideFeed, 4000);
   });
 })();
 
-
+/* Captcha Banner & Language/Bot Switcher */
 (function(){
   if (location.pathname.startsWith("/login")) return;
   const el = document.createElement("div");
@@ -249,7 +252,7 @@ async function _pollSideLogs() {
         if (bs && Array.isArray(s.bots) && s.bots.length > 1) {
           bs.style.display = "";
           if (bs.options.length !== s.bots.length) {
-            bs.innerHTML = s.bots.map(x => `<option value="${x.idx}">${String(x.name||"").replace(/[<>&]/g,"")}</option>`).join("");
+            bs.innerHTML = s.bots.map(x => `<option value="${x.idx}">${_escHtml(x.name||"")}</option>`).join("");
           }
           if (typeof s.active_bot_idx === "number") bs.value = String(s.active_bot_idx);
         }
@@ -259,7 +262,6 @@ async function _pollSideLogs() {
     setInterval(pollCap, 4000);
   });
 })();
-
 
 async function switchLanguage(code) {
   try {
@@ -274,54 +276,3 @@ async function switchBotAccount(idx) {
     if (r && r.ok) location.reload();
   } catch (e) {}
 }
-
-
-let __sideTab = "wh";
-try { __sideTab = localStorage.getItem("ridowo_side_tab") || "wh"; } catch (e) {}
-function setSideTab(tab) {
-  __sideTab = tab === "lg" ? "lg" : "wh";
-  try { localStorage.setItem("ridowo_side_tab", __sideTab); } catch (e) {}
-  const whB = document.getElementById("side-webhooks-body");
-  const lgB = document.getElementById("side-logs-body");
-  const tWh = document.getElementById("st-wh");
-  const tLg = document.getElementById("st-lg");
-  if (whB) whB.style.display = __sideTab === "wh" ? "flex" : "none";
-  if (lgB) lgB.style.display = __sideTab === "lg" ? "flex" : "none";
-  if (tWh) tWh.classList.toggle("secondary", __sideTab !== "wh");
-  if (tLg) tLg.classList.toggle("secondary", __sideTab !== "lg");
-  _pollSideFeed();
-}
-function _escHtml(s) {
-  return String(s || "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
-}
-async function _pollSideFeed() {
-  if (window.innerWidth < 900 || document.body.classList.contains("logs-collapsed")) return;
-  if (__sideTab === "wh") {
-    const box = document.getElementById("side-webhooks-body");
-    if (!box) return;
-    try {
-      const r = await fetch("/api/webhooks");
-      if (!r.ok) return;
-      const d = await r.json();
-      const items = d.items || [];
-      box.innerHTML = items.length ? items.map(it => {
-        const col = it.color || "var(--accent)";
-        return `<div class="side-log-row side-wh-row" style="border-left-color:${_escHtml(col)};">
-          <div class="side-wh-head"><b>${_escHtml(it.title || "Webhook")}</b><span>${_escHtml(it.ts || "")}</span></div>
-          ${it.body ? `<div class="side-wh-body">${_escHtml(it.body)}</div>` : ""}
-        </div>`;
-      }).join("") : `<div class="stat-label" style="padding:8px 0;">—</div>`;
-    } catch (e) {}
-  } else {
-    if (typeof _pollSideLogs === "function") _pollSideLogs();
-  }
-}
-async function clearSideFeed() {
-  const url = __sideTab === "wh" ? "/api/webhooks/clear" : "/api/logs/clear";
-  try { await api(url, { method: "POST" }); } catch (e) {}
-  _pollSideFeed();
-}
-document.addEventListener("DOMContentLoaded", () => {
-  setSideTab(__sideTab);
-  setInterval(_pollSideFeed, 4000);
-});

@@ -5,6 +5,7 @@ import os
 import secrets
 import sys
 import aiohttp
+from utils.constants import DEFAULT_PANEL_URL, DEFAULT_RELAY_WS_URL
 
 CONF_FILE = os.path.join("utils", "data", "relay.json")
 
@@ -17,7 +18,7 @@ def load_or_create_conf():
         data = {}
     if not data.get("device_key") or len(data["device_key"]) < 16:
         data["device_key"] = secrets.token_hex(24)
-    data.setdefault("relay_url", "wss://ridowo-relay.yilmazridvan010.workers.dev/_relay/ws")
+    data.setdefault("relay_url", DEFAULT_RELAY_WS_URL)
     data.setdefault("username", "")
     data.setdefault("local_port", 1200)
     with open(CONF_FILE, "w", encoding="utf-8") as f:
@@ -79,7 +80,7 @@ async def run_relay():
         while not cfg.get("username"):
             await asyncio.sleep(5)
             cfg = load_or_create_conf()
-    print(f"[ridOWO Relay] Kullanici: {cfg['username']} -> https://ridowo.tasarliyo.com.tr", flush=True)
+    print(f"[ridOWO Relay] Kullanici: {cfg['username']} -> {DEFAULT_PANEL_URL}", flush=True)
 
     delay = 3
     send_lock = asyncio.Lock()

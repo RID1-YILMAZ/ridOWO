@@ -29,6 +29,7 @@ from utils.config_models.helpers import expected_fetch
 
 class GlobalSettings:
     def __init__(self, d: dict):
+        self.language = str(d.get("language", "en"))
         self.typingIndicator = expected_fetch(d, "typingIndicator", bool)
         self.silentMessage = expected_fetch(d, "silentMessages", bool)
         self.offlineStatus = expected_fetch(d, "offlineStatus", bool)
@@ -69,8 +70,9 @@ class Website:
         self.enabled = expected_fetch(d, "enabled", bool)
         self.port = expected_fetch(d, "port", int)
         self.refreshInterval = expected_fetch(d, "refreshInterval", int)
-        self.password = expected_fetch(d, "password", str)
+        self.password = str(d.get("password") or "")
         self.enableHost = expected_fetch(d, "enableHost", bool)
+        self.enableTunnel = bool(d.get("enableTunnel", False))
 
 
 class Database:

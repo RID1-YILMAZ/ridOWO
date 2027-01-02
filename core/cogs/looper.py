@@ -15,8 +15,8 @@ import heapq
 import itertools
 import json
 import os
-import re
 import random
+import re
 import string
 import time
 
@@ -135,7 +135,8 @@ class Looper(BaseCog):
 
     def _append_pc_log(self, e):
         try:
-            import json as _j, os as _o
+            import json as _j
+            import os as _o
             _o.makedirs(_o.path.dirname(self.pc_log_file), exist_ok=True)
             d = _j.load(open(self.pc_log_file, encoding="utf-8")) if _o.path.exists(self.pc_log_file) else []
             d = (d if isinstance(d, list) else []) + [e]
@@ -178,8 +179,7 @@ class Looper(BaseCog):
         is_pray_ok = cmd_name == "pray" and any(k in txt for k in ("prayed for", "prays for", "blesses", "luck!"))
         is_curse_ok = cmd_name == "curse" and any(k in txt for k in ("cursed", "puts a curse", "curses", "cursed for"))
         if is_pray_ok or is_curse_ok:
-            # Sadece ilgili kullanıcı adı/ID veya bizim gönderdiğimiz pray/curse onayı
-            new_count = max(self._get_pc_count(ch_id, cmd_name, target_id), 1)
+            new_count = self._inc_pc_count(ch_id, cmd_name, target_id)
             self._append_pc_log({"ts": time.strftime("%Y-%m-%d %H:%M:%S"), "kind": cmd_name, "channel_id": str(ch_id), "channel_name": getattr(message.channel, "name", str(ch_id)), "target_id": str(target_id), "count": new_count, "text": (message.content or "")[:180]})
             self._pending_pc.pop(ch_id, None)
             ch_name = getattr(message.channel, "name", str(ch_id))
@@ -230,8 +230,7 @@ class Looper(BaseCog):
                 "id": "pray",
             },
             "curse": {
-                "enabled": enabled["curse"]
-                and not enabled["pray"],  # Temporary fix, needs to be removed!
+                "enabled": enabled["curse"],
                 "next_run": now
                 + (
                     self.curse_settings.get_cd()
@@ -293,14 +292,11 @@ class Looper(BaseCog):
 
     async def send_pray_curse(self, cmd_name):
         cnf = self.get_pray_curse_settings(cmd_name)
-        for cmd in {"pray", "curse"}:
-            quest_cnf = self.bot.quest_help_request[cmd]
-            if quest_cnf["enabled"]:
-                break
+        quest_cnf = self.bot.quest_help_request.get(cmd_name, {"enabled": False})
 
         quest_help_arg = None
         channel = None
-        if quest_cnf["enabled"]:
+        if quest_cnf.get("enabled"):
             quest_help_arg = f"<@{quest_cnf['userid']}>"
             channel = quest_cnf["channel"]
         cmd = {
@@ -310,7 +306,7 @@ class Looper(BaseCog):
             else quest_help_arg,
             "prefix": True,
             "checks": False,
-            "id": "pray",  # pray will be utilised as id for curse as well
+            "id": cmd_name,
             "channel": None
             if not cnf.custom_channel.enabled
             else cnf.custom_channel.channel,
@@ -323,8 +319,6 @@ class Looper(BaseCog):
         if id_match and getattr(self, f"{cmd_name}_settings").count:
             target_id = id_match.group(0)
             next_cnt = self._get_pc_count(int(target_ch_id), cmd_name, target_id) + 1
-            ch_k = str(int(target_ch_id)); ik = f"{cmd_name}:{target_id}"
-            self.pc_counts.setdefault(ch_k, {})[ik] = next_cnt; self._save_pc_counts()
             cmd["cmd_arguments"] = f"{cmd['cmd_arguments']} x{next_cnt}"
             self._pending_pc[int(target_ch_id)] = (cmd_name, target_id, time.time())
 
@@ -412,11 +406,6 @@ class Looper(BaseCog):
             ):
                 await self.bot.log(
                     "For level grind, quotes are disabled unless manually enabled through `ridOWO/config/danger.toml` file due to risks. Please give the file a read and enable it after considering those risks",
-                    "#e6e65a",
-                )
-            if self.pray_settings.enabled and self.curse_settings.enabled:
-                await self.bot.log(
-                    "Both pray and curse are enabled. In this case, curse will be disabled. On a later date, I will make it possible to use both pray and curse at the same time, this is a temp fix till then",
                     "#e6e65a",
                 )
 

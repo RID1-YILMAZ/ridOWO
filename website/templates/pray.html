@@ -1,9 +1,10 @@
 {% extends "base.html" %}
-{% block title %}Pray / Curse — ridOWO<div class="card"><div class="row" style="justify-content:space-between;align-items:center;margin-bottom:8px;flex-wrap:wrap;gap:6px;"><h3 style="margin:0;">Başarılı Pray / Curse Geçmişi <span class="badge ok">Kalıcı</span></h3><div class="row" style="gap:6px;"><button class="btn sm secondary" onclick="loadH()">Yenile</button><button class="btn sm danger" onclick="clearH()">Temizle</button></div></div><div class="row" style="gap:6px;margin-bottom:8px;flex-wrap:wrap;"><input id="ph-q" placeholder="Ara..." oninput="rndH()" style="flex:2;min-width:140px;"><button class="btn sm" id="hf-all" onclick="setHF('all')">Tümü</button><button class="btn sm secondary" id="hf-pray" onclick="setHF('pray')">Pray</button><button class="btn sm secondary" id="hf-curse" onclick="setHF('curse')">Curse</button></div><div id="ph-list" style="background:var(--bg,#0d0608);border:1px solid var(--border,#3a1922);border-radius:10px;padding:10px;max-height:340px;overflow-y:auto;font:12px/1.6 ui-monospace,monospace;"></div></div>
-{% endblock %}
+{% block title %}Pray / Curse — ridOWO{% endblock %}
 {% block content %}
 <h1 class="page-title">Pray / Curse & Sayaç</h1>
 <p class="page-sub">Hedef kullanıcı, özel kanal ve düzenlenebilir sayaçlar.</p>
+
+<div class="card"><div class="row" style="justify-content:space-between;align-items:center;margin-bottom:8px;flex-wrap:wrap;gap:6px;"><h3 style="margin:0;">Başarılı Pray / Curse Geçmişi <span class="badge ok">Kalıcı</span></h3><div class="row" style="gap:6px;"><button class="btn sm secondary" onclick="loadH()">Yenile</button><button class="btn sm danger" onclick="clearH()">Temizle</button></div></div><div class="row" style="gap:6px;margin-bottom:8px;flex-wrap:wrap;"><input id="ph-q" placeholder="Ara..." oninput="rndH()" style="flex:2;min-width:140px;"><button class="btn sm" id="hf-all" onclick="setHF('all')">Tümü</button><button class="btn sm secondary" id="hf-pray" onclick="setHF('pray')">Pray</button><button class="btn sm secondary" id="hf-curse" onclick="setHF('curse')">Curse</button></div><div id="ph-list" style="background:var(--bg,#0d0608);border:1px solid var(--border,#3a1922);border-radius:10px;padding:10px;max-height:340px;overflow-y:auto;font:12px/1.6 ui-monospace,monospace;"></div></div>
 
 <div class="card">
   <h3>Hedef & Kanal Ayarları</h3>
